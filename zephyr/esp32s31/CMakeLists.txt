@@ -662,6 +662,7 @@ if(CONFIG_SOC_SERIES_ESP32S31)
       ../../components/bt/porting_btdm/transport/src/hci_transport.c
       ../../components/bt/porting_btdm/transport/driver/vhci/hci_driver_standard.c
       ../../components/bt/controller/${CONFIG_SOC_SERIES}/bt.c
+      ../common/esp_bt_intr.c
       )
 
     if(CONFIG_BT_CLASSIC)
