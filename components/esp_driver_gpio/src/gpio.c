@@ -4,9 +4,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include <zephyr/kernel.h>
+#include <zephyr/irq.h>
+#include <zephyr/drivers/interrupt_controller/intc_esp32.h>
+
 #include <esp_types.h>
 #include "esp_err.h"
-#include <zephyr/kernel.h>
 #include <soc.h>
 #include "sdkconfig.h"
 #include "driver/gpio.h"
@@ -21,6 +24,8 @@
 #include "esp_private/io_mux.h"
 #include "esp_private/critical_section.h"
 #include "esp_private/periph_ctrl.h"
+#include "esp_rom_gpio.h"
+#include "esp_cpu.h"
 
 #if (SOC_RTCIO_PIN_COUNT > 0)
 #include "hal/rtc_io_hal.h"
@@ -524,6 +529,8 @@ esp_err_t gpio_reset_pin(gpio_num_t gpio_num)
     return ESP_OK;
 }
 
+/* The ISR service needs the interrupt allocator, which Zephyr does not have */
+#ifndef __ZEPHYR__
 static inline void IRAM_ATTR gpio_isr_loop(uint32_t status, const uint32_t gpio_num_start)
 {
     while (status) {
@@ -652,6 +659,7 @@ esp_err_t gpio_uninstall_isr_service(void)
 static void gpio_isr_register_on_core_static(void *param)
 {
     gpio_isr_alloc_t *p = (gpio_isr_alloc_t *)param;
+
     //We need to check the return value.
     p->ret = esp_intr_alloc(p->source, p->intr_alloc_flags, p->fn, p->arg, p->handle);
 }
@@ -680,6 +688,7 @@ esp_err_t gpio_isr_register(void (*fn)(void *), void *arg, int intr_alloc_flags,
     }
     return ESP_OK;
 }
+#endif /* __ZEPHYR__ */
 
 esp_err_t gpio_wakeup_enable(gpio_num_t gpio_num, gpio_int_type_t intr_type)
 {
@@ -1109,6 +1118,7 @@ esp_err_t gpio_wakeup_disable_on_hp_periph_powerdown_sleep(gpio_num_t gpio_num)
 }
 #endif // SOC_GPIO_SUPPORT_HP_PERIPH_PD_SLEEP_WAKEUP
 
+#ifndef __ZEPHYR__
 esp_err_t gpio_get_io_config(gpio_num_t gpio_num, gpio_io_config_t *out_io_config)
 {
     GPIO_CHECK(GPIO_IS_VALID_GPIO(gpio_num), "GPIO number error", ESP_ERR_INVALID_ARG);
@@ -1174,6 +1184,7 @@ esp_err_t gpio_dump_io_configuration(FILE *out_stream, uint64_t io_bit_mask)
     fprintf(out_stream, "=================IO DUMP End=================\n");
     return ESP_OK;
 }
+#endif /* __ZEPHYR__ */
 
 esp_err_t gpio_func_sel(gpio_num_t gpio_num, uint32_t func)
 {
