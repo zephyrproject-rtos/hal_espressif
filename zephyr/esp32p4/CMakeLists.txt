@@ -414,6 +414,7 @@ if(CONFIG_SOC_SERIES_ESP32P4)
     ../../components/esp_hal_gpio/${CONFIG_SOC_SERIES}/rtc_io_periph.c
     ../../components/esp_hal_gpio/gpio_hal.c
     ../../components/esp_hal_gpio/rtc_io_hal.c
+    ../../components/esp_hal_pmu/brownout_hal.c
     ../../components/esp_hal_systimer/systimer_hal.c
     ../../components/esp_hal_touch_sens/touch_sens_hal.c
     ../../components/esp_hal_wdt/wdt_hal_iram.c
