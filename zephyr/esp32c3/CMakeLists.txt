@@ -336,6 +336,7 @@ if(CONFIG_SOC_SERIES_ESP32C3)
     ../../components/esp_hal_ana_conv/temperature_sensor_hal.c
     ../../components/esp_hal_clock/${CONFIG_SOC_SERIES}/clk_tree_hal.c
     ../../components/esp_hal_gpio/rtc_io_hal.c
+    ../../components/esp_hal_pmu/brownout_hal.c
     ../../components/esp_hal_systimer/systimer_hal.c
     ../../components/esp_hal_wdt/wdt_hal_iram.c
     ../../components/esp_hal_wdt/xt_wdt_hal.c

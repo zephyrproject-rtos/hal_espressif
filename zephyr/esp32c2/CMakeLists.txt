@@ -268,6 +268,7 @@ if(CONFIG_SOC_SERIES_ESP32C2)
     ../../components/esp_hal_ana_conv/temperature_sensor_hal.c
     ../../components/esp_hal_clock/${CONFIG_SOC_SERIES}/clk_tree_hal.c
     ../../components/esp_hal_gpio/rtc_io_hal.c
+    ../../components/esp_hal_pmu/brownout_hal.c
     ../../components/esp_hal_systimer/systimer_hal.c
     ../../components/esp_hal_wdt/wdt_hal_iram.c
     ../../components/esp_hw_support/adc_share_hw_ctrl.c
