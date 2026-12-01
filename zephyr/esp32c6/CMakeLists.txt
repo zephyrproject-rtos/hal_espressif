@@ -24,10 +24,6 @@ if(CONFIG_SOC_SERIES_ESP32C6)
     ../../components/bootloader_support/private_include
     ../../components/bt/controller/${CONFIG_SOC_SERIES}
     ../../components/bt/include/${CONFIG_SOC_SERIES}/include
-    ../../components/bt/porting/include
-    ../../components/bt/porting/npl/zephyr/include
-    ../../components/bt/porting/npl/zephyr/include/nimble
-    ../../components/bt/porting/transport/include
     ../../components/driver/deprecated
     ../../components/driver/gpio/include
     ../../components/driver/include
@@ -617,6 +613,13 @@ if(CONFIG_SOC_SERIES_ESP32C6)
   ## BT definitions
   if (CONFIG_BT)
 
+    zephyr_include_directories(
+      ../../components/bt/porting/include
+      ../../components/bt/porting/npl/zephyr/include
+      ../../components/bt/porting/npl/zephyr/include/nimble
+      ../../components/bt/porting/transport/include
+      )
+
     zephyr_sources(
       ../../components/esp_phy/src/btbb_init.c
       ../../components/bt/porting/mem/bt_osi_mem.c
@@ -923,6 +926,13 @@ if(CONFIG_SOC_SERIES_ESP32C6)
 
   ## IEEE 802.15.4 definitions
   if (CONFIG_IEEE802154)
+    zephyr_include_directories(
+      ../../components/bt/porting/include
+      ../../components/bt/porting/npl/zephyr/include
+      ../../components/bt/porting/npl/zephyr/include/nimble
+      ../../components/bt/porting/transport/include
+      )
+
     zephyr_sources(
       ../../components/esp_phy/src/btbb_init.c
       ../../components/esp_hal_ieee802154/${CONFIG_SOC_SERIES}/ieee802154_periph.c
