@@ -522,9 +522,9 @@ static int esp_ecc_gen_dh_key(const uint8_t *peer_pub_key_x, const uint8_t *peer
 static int esp_ecc_aes_cmac(const uint8_t *key, const uint8_t *in, size_t len, uint8_t *out)
 {
     int rc = -1;
-#if CONFIG_ESP32_BT_LE_SM_LEGACY || CONFIG_ESP32_BT_LE_SM_SC
+#if CONFIG_ESP32_BT_LE_SM_LEGACY || CONFIG_ESP32_BT_LE_SM_SC || CONFIG_ESP32_BT_LE_ISO_SUPPORT
     rc = ble_sm_ecc_aes_cmac(key, in, len, out);
-#endif /* CONFIG_ESP32_BT_LE_SM_LEGACY || CONFIG_ESP32_BT_LE_SM_SC */
+#endif /* CONFIG_ESP32_BT_LE_SM_LEGACY || CONFIG_ESP32_BT_LE_SM_SC || CONFIG_ESP32_BT_LE_ISO_SUPPORT */
     return rc;
 }
 
@@ -1115,7 +1115,7 @@ exit:
 #endif // CONFIG_BT_NIMBLE_ENABLED
 
 #if  (!CONFIG_BT_NIMBLE_ENABLED) && (CONFIG_BT_CONTROLLER_ENABLED == true)
-#if CONFIG_ESP32_BT_LE_SM_LEGACY || CONFIG_ESP32_BT_LE_SM_SC
+#if CONFIG_ESP32_BT_LE_SM_LEGACY || CONFIG_ESP32_BT_LE_SM_SC || CONFIG_ESP32_BT_LE_ISO_SUPPORT
 #define BLE_SM_KEY_ERR 0x17
 #define BLE_PUB_KEY_LEN 65
 #if CONFIG_ESP32_BT_LE_CRYPTO_STACK_MBEDTLS
@@ -1336,7 +1336,7 @@ int ble_sm_ecc_aes_cmac(const uint8_t *key, const uint8_t *in, size_t len, uint8
     return 0;
 #endif /* CONFIG_ESP32_BT_LE_CRYPTO_STACK_MBEDTLS */
 }
-#endif /* CONFIG_ESP32_BT_LE_SM_LEGACY || CONFIG_ESP32_BT_LE_SM_SC */
+#endif /* CONFIG_ESP32_BT_LE_SM_LEGACY || CONFIG_ESP32_BT_LE_SM_SC || CONFIG_ESP32_BT_LE_ISO_SUPPORT */
 #endif /* (!CONFIG_BT_NIMBLE_ENABLED) && (CONFIG_BT_CONTROLLER_ENABLED == true) */
 
 /*
