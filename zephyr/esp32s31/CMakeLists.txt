@@ -33,7 +33,6 @@ if(CONFIG_SOC_SERIES_ESP32S31)
     ../../components/bootloader_support/private_include
     ../../components/bt/controller/${CONFIG_SOC_SERIES}
     ../../components/bt/include/${CONFIG_SOC_SERIES}/include
-    ../../components/bt/porting/include
     ../../components/bt/porting_btdm/controller/btdm_common/include
     ../../components/bt/porting_btdm/controller/ble/include
     ../../components/bt/porting_btdm/transport/include
@@ -641,6 +640,10 @@ if(CONFIG_SOC_SERIES_ESP32S31)
 
   ## BT definitions
   if (CONFIG_BT)
+
+    zephyr_include_directories(
+      ../../components/bt/porting/include
+      )
 
     zephyr_sources(
       ../../components/esp_phy/src/btbb_init.c
