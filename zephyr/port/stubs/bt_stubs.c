@@ -1194,6 +1194,21 @@ void r_sched_txn_bredrIsEnabled(bool enable)
 	(void)enable;
 }
 
+const char *co_orca_get_git_version_str(void)
+{
+	return "dummy_version";
+}
+
+int bredr_ctrl_feat_sync_en(void)
+{
+	return 0;
+}
+
+int bredr_ctrl_feat_coex_en(void)
+{
+	return 0;
+}
+
 int bredr_controller_init(void *cfg)
 {
 	(void)cfg;
