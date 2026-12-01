@@ -22,10 +22,6 @@ if(CONFIG_SOC_SERIES_ESP32C2)
     ../../components/bootloader_support/bootloader_flash/include
     ../../components/bootloader_support/include
     ../../components/bootloader_support/private_include
-    ../../components/bt/porting/include
-    ../../components/bt/porting/npl/zephyr/include
-    ../../components/bt/porting/npl/zephyr/include/nimble
-    ../../components/bt/porting/transport/include
     ../../components/driver/deprecated
     ../../components/driver/gpio/include
     ../../components/driver/include
@@ -424,6 +420,10 @@ if(CONFIG_SOC_SERIES_ESP32C2)
     zephyr_include_directories(
       ../../components/bt/controller/${CONFIG_SOC_SERIES}
       ../../components/bt/include/${CONFIG_SOC_SERIES}/include
+      ../../components/bt/porting/include
+      ../../components/bt/porting/npl/zephyr/include
+      ../../components/bt/porting/npl/zephyr/include/nimble
+      ../../components/bt/porting/transport/include
     )
 
     zephyr_sources(

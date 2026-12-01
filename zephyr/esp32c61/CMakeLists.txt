@@ -34,10 +34,6 @@ if(CONFIG_SOC_SERIES_ESP32C61)
     # esp32c61 reuses the esp32c6 ble controller sources and headers
     ../../components/bt/controller/esp32c6
     ../../components/bt/include/esp32c6/include
-    ../../components/bt/porting/include
-    ../../components/bt/porting/npl/zephyr/include
-    ../../components/bt/porting/npl/zephyr/include/nimble
-    ../../components/bt/porting/transport/include
     ../../components/efuse/include
     ../../components/efuse/private_include
     ../../components/efuse/${CONFIG_SOC_SERIES}/include
@@ -557,6 +553,13 @@ if(CONFIG_SOC_SERIES_ESP32C61)
 
   # BT definitions
   if (CONFIG_BT)
+
+    zephyr_include_directories(
+      ../../components/bt/porting/include
+      ../../components/bt/porting/npl/zephyr/include
+      ../../components/bt/porting/npl/zephyr/include/nimble
+      ../../components/bt/porting/transport/include
+      )
 
     # esp32c61 reuses the esp32c6 ble controller sources, matching
     # the vendor build which compiles the esp32c6 controller for it
