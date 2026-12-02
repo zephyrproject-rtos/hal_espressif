@@ -63,6 +63,12 @@ void phy_xpd_tsens(void)
 }
 #endif
 
+#if !CONFIG_IDF_TARGET_ESP32 && !CONFIG_IDF_TARGET_ESP32S2
+void phy_wait_freq_hw_hop_done(void)
+{
+}
+#endif
+
 #if CONFIG_IDF_TARGET_ESP32C3
 void phy_init_flag(void)
 {

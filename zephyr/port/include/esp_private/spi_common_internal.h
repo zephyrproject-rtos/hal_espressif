@@ -13,6 +13,21 @@
 
 #pragma once
 
+#include <stdint.h>
+#include "soc/soc_caps.h"
 #include "hal/spi_types.h"
 #include "soc/spi_reg.h"
 #include "soc/spi_pins.h"
+
+#if SOC_PAU_SUPPORTED
+#include "soc/regdma.h"
+#include "soc/retention_periph_defs.h"
+
+typedef struct {
+	const periph_retention_module_t module_id;
+	const regdma_entries_config_t *entry_array;
+	uint32_t array_size;
+} spi_reg_retention_info_t;
+
+extern const spi_reg_retention_info_t spi_reg_retention_info[SOC_SPI_PERIPH_NUM - 1];
+#endif
