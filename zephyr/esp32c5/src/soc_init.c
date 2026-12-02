@@ -213,6 +213,9 @@ void bootloader_clock_configure(void)
 	/* Start BBPLL self-calibration */
 	clk_ll_bbpll_calibration_start();
 
+	/* Enable the I2C master clock for the raw BBPLL writes below */
+	_regi2c_ctrl_ll_master_enable_clock(true);
+
 	/*
 	 * Configure BBPLL for 480MHz using direct ROM regi2c calls.
 	 * This bypasses REGI2C_WRITE/REGI2C_WRITE_MASK macros which
