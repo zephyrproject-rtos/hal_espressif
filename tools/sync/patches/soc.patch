@@ -1,6 +1,6 @@
 --- a/components/soc/esp32c2/include/soc/soc.h
 +++ b/components/soc/esp32c2/include/soc/soc.h
-@@ -140,7 +140,7 @@
+@@ -139,7 +139,7 @@
  //}}
  
  //Periheral Clock {{
