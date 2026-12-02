@@ -608,7 +608,7 @@ if(CONFIG_SOC_SERIES_ESP32S31)
     )
 
   ## shared WIFI/BT/IEEE802154 resources
-  if (CONFIG_BT_ESP32 OR CONFIG_WIFI_ESP32 OR CONFIG_IEEE802154)
+  if (CONFIG_BT_ESP32 OR CONFIG_WIFI_ESP32 OR CONFIG_IEEE802154_ESP32)
     zephyr_compile_definitions(CONFIG_ESP_COEX_ENABLED)
 
     zephyr_sources(
@@ -643,7 +643,7 @@ if(CONFIG_SOC_SERIES_ESP32S31)
   endif()
 
   ## BT definitions
-  if (CONFIG_BT)
+  if (CONFIG_BT_ESP32)
 
     zephyr_include_directories(
       ../../components/bt/porting/include
@@ -693,6 +693,42 @@ if(CONFIG_SOC_SERIES_ESP32S31)
     endif()
     esp_blobs_link(ble_app btdm_common btbb)
 
+  endif()
+
+  ## IEEE 802.15.4 definitions
+  if (CONFIG_IEEE802154_ESP32)
+    zephyr_include_directories(
+      ../../components/bt/porting/include
+      )
+
+    zephyr_sources(
+      ../../components/esp_phy/src/btbb_init.c
+      ../../components/esp_hal_ieee802154/${CONFIG_SOC_SERIES}/ieee802154_periph.c
+      ../../components/ieee802154/esp_ieee802154.c
+      ../../components/ieee802154/driver/esp_ieee802154_ack.c
+      ../../components/ieee802154/driver/esp_ieee802154_dev.c
+      ../../components/ieee802154/driver/esp_ieee802154_event.c
+      ../../components/ieee802154/driver/esp_ieee802154_frame.c
+      ../../components/ieee802154/driver/esp_ieee802154_pib.c
+      ../../components/ieee802154/driver/esp_ieee802154_util.c
+      ../../components/ieee802154/driver/esp_ieee802154_sec.c
+      ../../components/ieee802154/driver/esp_ieee802154_timer.c
+      )
+
+    zephyr_sources_ifdef(CONFIG_BUILD_ONLY_NO_BLOBS
+      ../port/stubs/bt_stubs.c
+      ../port/stubs/ieee802154_stubs.c
+      ../port/stubs/phy_stubs.c
+      )
+
+    zephyr_compile_definitions(CONFIG_IEEE802154_ENABLED)
+    zephyr_compile_definitions(CONFIG_IEEE802154_RX_BUFFER_SIZE=${CONFIG_IEEE802154_ESP32_RX_BUFFER_SIZE})
+    zephyr_compile_definitions(CONFIG_IEEE802154_CCA_MODE=${CONFIG_IEEE802154_ESP32_CCA_MODE})
+    zephyr_compile_definitions(CONFIG_IEEE802154_CCA_THRESHOLD=${CONFIG_IEEE802154_ESP32_CCA_THRESHOLD})
+    zephyr_compile_definitions(CONFIG_IEEE802154_PENDING_TABLE_SIZE=${CONFIG_IEEE802154_ESP32_PENDING_TABLE_SIZE})
+    zephyr_compile_definitions(CONFIG_IEEE802154_INTERFACE_NUM=1)
+
+    esp_blobs_link(btbb)
   endif()
 
   ## WIFI definitions
