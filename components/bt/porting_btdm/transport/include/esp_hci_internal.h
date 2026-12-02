@@ -29,7 +29,7 @@ struct ble_mbuf;
 /** Callback function types; executed when HCI packets are received. */
 typedef int esp_hci_internal_rx_cmd_fn(uint8_t *cmd, void *arg);
 typedef int esp_hci_internal_rx_acl_fn(struct ble_mbuf *om, void *arg);
-#if CONFIG_BT_LE_ISO_SUPPORT
+#if CONFIG_ESP32_BT_LE_ISO_SUPPORT
 typedef int esp_hci_internal_rx_iso_fn(const uint8_t *data, uint16_t len, void *arg);
 /**
  * @brief Configure the ISO data receive callback for BLE HCI transport.
@@ -44,7 +44,7 @@ void r_ble_iso_trans_cfg_hs(esp_hci_internal_rx_iso_fn *iso_cb, void *iso_arg);
 
 extern int r_ble_hci_trans_hs_iso_tx(const uint8_t *data, uint16_t length, void *arg);
 #define ble_hci_trans_hs_iso_tx  r_ble_hci_trans_hs_iso_tx
-#endif // CONFIG_BT_LE_ISO_SUPPORT
+#endif /* CONFIG_ESP32_BT_LE_ISO_SUPPORT */
 /**
  * Configures the HCI transport to operate with a host.  The transport will
  * execute specified callbacks upon receiving HCI packets from the controller.
@@ -119,8 +119,6 @@ int r_ble_hci_trans_reset(void);
 //!TODO: Should we initialize the hci layer in IDF ?
 void esp_ble_hci_trans_init(uint8_t);
 
-int hci_cmd_proc_init(void);
-
 // ********************************************************************************************
 //                  btdm common
 // ********************************************************************************************
@@ -128,9 +126,7 @@ int hci_cmd_proc_init(void);
 typedef int (*btdm_hci_trans_tx_func_t)(hci_driver_packet_t *pkt);
 
 #define HCI_INTERNAL_CONN_MASK                          (0x0fff)
-#define HCI_INTERNAL_CONN_IS_BLE(conn_handle)           ((conn_handle & 0x0800) == 0x0000)
-#define HCI_INTERNAL_CONN_IS_BLE_ACL(conn_handle)       ((conn_handle & 0x0e00) == 0x0000)
-#define HCI_INTERNAL_CONN_IS_BLE_ISO(conn_handle)       ((conn_handle & 0x0e00) == 0x0200)
+#define HCI_INTERNAL_CONN_IS_BLE(conn_handle)           (!(conn_handle & 0x0800))
 #define HCI_INTERNAL_CONN_IS_BREDR(conn_handle)         (conn_handle & 0x0800)
 #define HCI_INTERNAL_CONN_IS_BREDR_ACL(conn_handle)     ((conn_handle & 0x0800) && (conn_handle & 0x000f))
 #define HCI_INTERNAL_CONN_IS_BREDR_SYNC(conn_handle)    ((conn_handle & 0x0800) && (conn_handle & 0x00f0))
@@ -167,12 +163,10 @@ void bredr_hci_trans_register_tx(btdm_hci_trans_tx_func_t *acl_tx_func,
 void bredr_hci_trans_acl_tx_done(hci_driver_packet_t *pkt);
 void bredr_hci_trans_sync_tx_done(hci_driver_packet_t *pkt);
 void bredr_hci_trans_evt_tx_done(hci_driver_packet_t *pkt);
-int bredr_hci_trans_acl_tx_free(hci_driver_packet_t *pkt);
-int bredr_hci_trans_sync_tx_free(hci_driver_packet_t *pkt);
-int bredr_hci_trans_evt_tx_free(hci_driver_packet_t *pkt);
+int bredr_hci_trans_acl_free(hci_driver_packet_t *pkt);
+int bredr_hci_trans_sync_free(hci_driver_packet_t *pkt);
+int bredr_hci_trans_evt_free(hci_driver_packet_t *pkt);
 
-hci_driver_packet_t *bredr_hci_trans_acl_rx_buf_alloc(uint16_t conn_handle);
-hci_driver_packet_t *bredr_hci_trans_sync_rx_buf_alloc(uint16_t conn_handle);
 #ifdef __cplusplus
 }
 #endif

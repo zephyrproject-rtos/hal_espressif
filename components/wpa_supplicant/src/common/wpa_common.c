@@ -376,7 +376,9 @@ static int rsn_key_mgmt_to_bitfield(const u8 *s)
 		return WPA_KEY_MGMT_FT_PSK;
 #endif /* CONFIG_IEEE80211R */
 #ifdef CONFIG_IEEE80211W
-#ifdef CONFIG_WPA3_SAE
+        /* Parse the SAE selectors even without CONFIG_WPA3_SAE so scan
+         * results report WPA3 networks as SAE.
+         */
         if (RSN_SELECTOR_GET(s) == RSN_AUTH_KEY_MGMT_SAE)
                 return WPA_KEY_MGMT_SAE;
         if (RSN_SELECTOR_GET(s) == RSN_AUTH_KEY_MGMT_SAE_EXT_KEY)
@@ -387,7 +389,6 @@ static int rsn_key_mgmt_to_bitfield(const u8 *s)
         if (RSN_SELECTOR_GET(s) == RSN_AUTH_KEY_MGMT_FT_SAE_EXT_KEY)
                 return WPA_KEY_MGMT_FT_SAE_EXT_KEY;
 #endif /* CONFIG_IEEE80211R */
-#endif /* CONFIG_WPA3_SAE */
 	if (RSN_SELECTOR_GET(s) == RSN_AUTH_KEY_MGMT_802_1X_SHA256)
 		return WPA_KEY_MGMT_IEEE8021X_SHA256;
 	if (RSN_SELECTOR_GET(s) == RSN_AUTH_KEY_MGMT_PSK_SHA256)

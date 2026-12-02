@@ -6,14 +6,11 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <stdio.h>
-#include <stdarg.h>
 #include <string.h>
 
 #include "sdkconfig.h"
 #include "esp_heap_caps.h"
 #include "esp_heap_caps_init.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
 #include "esp_types.h"
 #include "esp_mac.h"
 #include "esp_random.h"
@@ -52,12 +49,11 @@
 
 #include "btdm_osal.h"
 #include "btdm_endian.h"
-#include "btdm_external.h"
-#include "bredr_mempool.h"
-#if CONFIG_BT_SMP_CRYPTO_STACK_MBEDTLS
+#if CONFIG_ESP32_BT_CTLR_BR_EDR_CRYPTO
 #include "psa/crypto.h"
+#include "ecc_impl.h"
 #endif
-#if !CONFIG_BT_SMP_CRYPTO_STACK_MBEDTLS
+#if !CONFIG_ESP32_BT_CTLR_BR_EDR_CRYPTO
 #include "tinycrypt/ecc_dh.h"
 #include "tinycrypt/ecc.h"
 #include "tinycrypt/constants.h"
@@ -71,11 +67,8 @@
 #define BREDR_P192_COORD_LEN    24U
 #define BREDR_PUB_KEY_LEN_P256  (1U + BREDR_P256_COORD_LEN * 2)
 #define BREDR_PUB_KEY_LEN_P192  (1U + BREDR_P192_COORD_LEN * 2)
-#define BREDR_LOG_TAG           "BREDR_INIT"
-#define BREDR_LOG_BUFFER_SIZE   (256)
-#define BREDR_LOG_LEVEL_PREFIX_LEN  4U  /* "[X] " */
-#define BREDR_LOG_TAG_PREFIX_LEN    4U  /* "%s: " */
-#if CONFIG_BT_SMP_CRYPTO_STACK_MBEDTLS
+#define BREDR_LOG_TAG       "BREDR_INIT"
+#if CONFIG_ESP32_BT_CTLR_BR_EDR_CRYPTO
 static const char *TAG_BREDR_CRYPTO = "bredr_crypto";
 #endif
 
@@ -90,8 +83,6 @@ typedef struct vhci_host_callback {
 } vhci_host_callback_t;
 
 typedef int (*bredr_ctrl_callback_t)(void);
-
-typedef int (*bredr_log_printf_fn)(const char *fmt, ...);
 
 /* External functions or values
  ************************************************************************
@@ -110,7 +101,6 @@ extern int bredr_controller_init(void *cfg);
 extern void bredr_controller_deinit(void);
 extern int bredr_controller_enable(void);
 extern void bredr_controller_disable(void);
-extern void r_bredr_controller_reset(void);
 extern int bredr_controller_env_init(void *cfg);
 extern void bredr_controller_env_deinit(void);
 extern void bredr_register_setup_callback(bredr_ctrl_callback_t cbk);
@@ -126,36 +116,23 @@ extern int bredr_ctrl_feat_dtm_en(void);
 extern int bredr_ctrl_feat_test_en(void);
 extern int bredr_ctrl_feat_lk_store_en(void);
 extern int bredr_ctrl_feat_coex_en(void);
-extern int bredr_ctrl_feat_sam_en(void);
-extern int bredr_ctrl_feat_mws_en(void);
 
-#ifdef CONFIG_BT_BLUEDROID_ENABLED
-extern void bt_stack_enableSecCtrlVsCmd(bool en);
-#endif // CONFIG_BT_BLUEDROID_ENABLED
-#if UC_BR_EDR_POWER_CTRL_VSC_ENABLED
-extern void bt_stack_enablePwrCtrlVsCmd(bool en);
-#endif // UC_BR_EDR_POWER_CTRL_VSC_ENABLED
-
-#if UC_BR_EDR_DYNAMIC_TX_PWR_EN
-extern int bredr_ctrl_tx_pwr_configure_en(void);
-extern int bredr_ctrl_configure_acl_dft_tx_pwr(int8_t min, int8_t max);
-extern int bredr_ctrl_read_acl_dft_tx_pwr(int8_t *min, int8_t *max);
-#endif // UC_BR_EDR_DYNAMIC_TX_PWR_EN
-
-extern void bredr_ctrl_get_btdm_info(uint32_t *version, uint32_t *size);
 extern const char *co_orca_get_git_version_str(void);
-extern void r_orca_log_set_printf(bredr_log_printf_fn printf_fn);
 /* Shutdown */
 extern void bredr_controller_shutdown(void);
+
+extern esp_bt_controller_status_t s_btdm_controller_status;
 
 #if CONFIG_FREERTOS_USE_TICKLESS_IDLE
 extern const sleep_retention_entries_config_t *r_bredr_mac_retention_link_get(uint8_t *size);
 #endif // CONFIG_FREERTOS_USE_TICKLESS_IDLE
 
+#if !CONFIG_ESP32_BT_CTLR_BR_EDR_CRYPTO
 static uint32_t esp_random_wrapper(void)
 {
     return esp_random();
 }
+#endif
 typedef struct bredr_ecc_ops {
     int (*ecc256_gen_key_pair)(uint8_t *public, uint8_t *priv);
     int (*ecc256_gen_dhkey)(const uint8_t *remote_pub_key_x, const uint8_t *remote_pub_key_y, const uint8_t *local_priv_key, uint8_t *dhkey);
@@ -257,7 +234,7 @@ struct bredr_bb_ops s_bredr_bb_ops = {
 
 extern int bredr_register_bb_funcs(struct bredr_bb_ops *ops);
 
-#if CONFIG_BT_SMP_CRYPTO_STACK_MBEDTLS
+#if CONFIG_ESP32_BT_CTLR_BR_EDR_CRYPTO
 /* Same PSA ECDH pattern as components/bt/controller/esp32c6/bt.c (ble_sm_alg_*). */
 
 static int bredr_psa_gen_keypair(bool p256, uint8_t *public_key, uint8_t *private_key)
@@ -308,41 +285,6 @@ static int bredr_psa_gen_keypair(bool p256, uint8_t *public_key, uint8_t *privat
     return 0;
 }
 
-/*
- * CVE-2018-5383: validate the peer's public key is a valid point on the curve
- * before using it in the DH computation. PSA validates the point (rejects the
- * point at infinity and out-of-range coordinates) when importing it as a public key.
- */
-static int bredr_psa_validate_peer_pubkey(bool p256, const uint8_t *peer_pub_key_x, const uint8_t *peer_pub_key_y)
-{
-    const size_t coord_len = p256 ? BREDR_P256_COORD_LEN : BREDR_P192_COORD_LEN;
-    const size_t pub_len = p256 ? BREDR_PUB_KEY_LEN_P256 : BREDR_PUB_KEY_LEN_P192;
-
-    uint8_t pk[BREDR_PUB_KEY_LEN_P256];  /* uncompressed: 0x04 || X || Y */
-
-    pk[0] = 0x04;
-    btdm_swap_buf(&pk[1], peer_pub_key_x, coord_len);
-    btdm_swap_buf(&pk[1 + coord_len], peer_pub_key_y, coord_len);
-
-    psa_key_attributes_t pub_attr = PSA_KEY_ATTRIBUTES_INIT;
-    psa_key_id_t pub_key_id = 0;
-    psa_status_t pub_status;
-
-    psa_set_key_type(&pub_attr, PSA_KEY_TYPE_ECC_PUBLIC_KEY(PSA_ECC_FAMILY_SECP_R1));
-    psa_set_key_bits(&pub_attr, p256 ? 256 : 192);
-    psa_set_key_usage_flags(&pub_attr, 0);
-
-    pub_status = psa_import_key(&pub_attr, pk, pub_len, &pub_key_id);
-    psa_reset_key_attributes(&pub_attr);
-    if (pub_status != PSA_SUCCESS) {
-        ESP_LOGE(TAG_BREDR_CRYPTO, "invalid peer public key: psa_import_key failed: %d", (int)pub_status);
-        return -1;
-    }
-
-    psa_destroy_key(pub_key_id);
-    return 0;
-}
-
 static int bredr_psa_gen_dhkey(bool p256, const uint8_t *peer_pub_key_x, const uint8_t *peer_pub_key_y,
                                const uint8_t *our_priv_key, uint8_t *out_dhkey)
 {
@@ -354,17 +296,10 @@ static int bredr_psa_gen_dhkey(bool p256, const uint8_t *peer_pub_key_x, const u
     uint8_t pk[65];
     uint8_t dh[32];
 
-    /* Validate the peer's public key before using it in the DH computation. */
-    if (bredr_psa_validate_peer_pubkey(p256, peer_pub_key_x, peer_pub_key_y) != 0) {
-        return -1;
-    }
-
-    /* Reconstruct the peer public key in uncompressed form (0x04 || X || Y). */
+    btdm_swap_buf(priv, our_priv_key, priv_len);
     pk[0] = 0x04;
     btdm_swap_buf(&pk[1], peer_pub_key_x, coord_len);
     btdm_swap_buf(&pk[1 + coord_len], peer_pub_key_y, coord_len);
-
-    btdm_swap_buf(priv, our_priv_key, priv_len);
 
     psa_key_attributes_t attr = PSA_KEY_ATTRIBUTES_INIT;
     psa_key_id_t key_id = 0;
@@ -399,7 +334,92 @@ static int bredr_psa_gen_dhkey(bool p256, const uint8_t *peer_pub_key_x, const u
     btdm_swap_buf(out_dhkey, dh, coord_len);
     return 0;
 }
-#else /* !CONFIG_BT_SMP_CRYPTO_STACK_MBEDTLS */
+
+/* secp192r1 generator and order, little endian */
+static const uint8_t bredr_p192_gx[BREDR_P192_COORD_LEN] = {
+    0x12, 0x10, 0xff, 0x82, 0xfd, 0x0a, 0xff, 0xf4, 0x00, 0x88, 0xa1, 0x43,
+    0xeb, 0x20, 0xbf, 0x7c, 0xf6, 0x90, 0x30, 0xb0, 0x0e, 0xa8, 0x8d, 0x18,
+};
+static const uint8_t bredr_p192_gy[BREDR_P192_COORD_LEN] = {
+    0x11, 0x48, 0x79, 0x1e, 0xa1, 0x77, 0xf9, 0x73, 0xd5, 0xcd, 0x24, 0x6b,
+    0xed, 0x11, 0x10, 0x63, 0x78, 0xda, 0xc8, 0xff, 0x95, 0x2b, 0x19, 0x07,
+};
+static const uint8_t bredr_p192_n[BREDR_P192_COORD_LEN] = {
+    0x31, 0x28, 0xd2, 0xb4, 0xb1, 0xc9, 0x6b, 0x14, 0x36, 0xf8, 0xde, 0x99,
+    0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+};
+
+static bool bredr_p192_scalar_is_valid(const uint8_t *k)
+{
+    bool nonzero = false;
+    int i;
+
+    for (i = 0; i < (int)BREDR_P192_COORD_LEN; i++) {
+        if (k[i] != 0U) {
+            nonzero = true;
+            break;
+        }
+    }
+
+    if (!nonzero) {
+        return false;
+    }
+
+    for (i = (int)BREDR_P192_COORD_LEN - 1; i >= 0; i--) {
+        if (k[i] != bredr_p192_n[i]) {
+            return k[i] < bredr_p192_n[i];
+        }
+    }
+
+    return false;
+}
+
+/* Keys and coordinates are little endian, the public key is X then Y */
+static int bredr_p192_gen_keypair(uint8_t *public_key, uint8_t *private_key)
+{
+    ecc_point_t point = { .len = BREDR_P192_COORD_LEN };
+    ecc_point_t result;
+
+    memcpy(point.x, bredr_p192_gx, BREDR_P192_COORD_LEN);
+    memcpy(point.y, bredr_p192_gy, BREDR_P192_COORD_LEN);
+
+    do {
+        esp_fill_random(private_key, BREDR_P192_COORD_LEN);
+    } while (!bredr_p192_scalar_is_valid(private_key));
+
+    if (esp_ecc_point_multiply(&point, private_key, &result, false) != 0) {
+        return -1;
+    }
+
+    memcpy(public_key, result.x, BREDR_P192_COORD_LEN);
+    memcpy(&public_key[BREDR_P192_COORD_LEN], result.y, BREDR_P192_COORD_LEN);
+
+    return 0;
+}
+
+static int bredr_p192_gen_dhkey(const uint8_t *peer_pub_key_x, const uint8_t *peer_pub_key_y,
+                                const uint8_t *our_priv_key, uint8_t *out_dhkey)
+{
+    ecc_point_t point = { .len = BREDR_P192_COORD_LEN };
+    ecc_point_t result;
+    int rc;
+
+    if (!bredr_p192_scalar_is_valid(our_priv_key)) {
+        return -1;
+    }
+
+    memcpy(point.x, peer_pub_key_x, BREDR_P192_COORD_LEN);
+    memcpy(point.y, peer_pub_key_y, BREDR_P192_COORD_LEN);
+
+    rc = esp_ecc_point_multiply(&point, our_priv_key, &result, true);
+    if (rc == 0) {
+        memcpy(out_dhkey, result.x, BREDR_P192_COORD_LEN);
+    }
+    memset(&result, 0, sizeof(result));
+
+    return rc;
+}
+#else /* !CONFIG_ESP32_BT_CTLR_BR_EDR_CRYPTO */
 static int bredr_ecc_rand(uint8_t *dst, unsigned int size)
 {
     uint8_t *buf_bytes = (uint8_t *)dst;
@@ -413,11 +433,14 @@ static int bredr_ecc_rand(uint8_t *dst, unsigned int size)
 
     return 1;
 }
-#endif /* !CONFIG_BT_SMP_CRYPTO_STACK_MBEDTLS */
+#endif /* !CONFIG_ESP32_BT_CTLR_BR_EDR_CRYPTO */
 
 static int bredr_gen_keypair(bool p256, uint8_t *public_key, uint8_t *private_key)
 {
-#if CONFIG_BT_SMP_CRYPTO_STACK_MBEDTLS
+#if CONFIG_ESP32_BT_CTLR_BR_EDR_CRYPTO
+    if (!p256) {
+        return bredr_p192_gen_keypair(public_key, private_key);
+    }
     return bredr_psa_gen_keypair(p256, public_key, private_key);
 #else
     uint8_t pub[64];
@@ -449,7 +472,10 @@ static int bredr_gen_keypair(bool p256, uint8_t *public_key, uint8_t *private_ke
 static int
 bredr_gen_dhkey(bool p256, const uint8_t *peer_pub_key_x, const uint8_t *peer_pub_key_y, const uint8_t *our_priv_key, uint8_t *out_dhkey)
 {
-#if CONFIG_BT_SMP_CRYPTO_STACK_MBEDTLS
+#if CONFIG_ESP32_BT_CTLR_BR_EDR_CRYPTO
+    if (!p256) {
+        return bredr_p192_gen_dhkey(peer_pub_key_x, peer_pub_key_y, our_priv_key, out_dhkey);
+    }
     return bredr_psa_gen_dhkey(p256, peer_pub_key_x, peer_pub_key_y, our_priv_key, out_dhkey);
 #else
     size_t buf_len = p256 ? BREDR_P256_COORD_LEN : BREDR_P192_COORD_LEN;
@@ -484,7 +510,7 @@ bredr_gen_dhkey(bool p256, const uint8_t *peer_pub_key_x, const uint8_t *peer_pu
 
     btdm_swap_buf(out_dhkey, dh, buf_len);
     return 0;
-#endif /* !CONFIG_BT_SMP_CRYPTO_STACK_MBEDTLS */
+#endif /* !CONFIG_ESP32_BT_CTLR_BR_EDR_CRYPTO */
 }
 
 static int bredr_gen_keypair_ecc256(uint8_t *public_key, uint8_t *private_key)
@@ -511,7 +537,7 @@ bredr_gen_dhkey_ecc192(const uint8_t *peer_pub_key_x, const uint8_t *peer_pub_ke
 
 static int bredr_sha256(const uint8_t *msg, uint32_t msg_len, uint8_t *digest)
 {
-#if CONFIG_BT_SMP_CRYPTO_STACK_MBEDTLS
+#if CONFIG_ESP32_BT_CTLR_BR_EDR_CRYPTO
     size_t hash_len = 0;
     psa_status_t status = psa_hash_compute(PSA_ALG_SHA_256, msg, (size_t)msg_len, digest, 32, &hash_len);
 
@@ -555,7 +581,7 @@ static int bredr_sha256(const uint8_t *msg, uint32_t msg_len, uint8_t *digest)
 
 static int bredr_hmac(const uint8_t *key, uint32_t key_len, const uint8_t *msg, uint32_t msg_len, uint8_t *digest)
 {
-#if CONFIG_BT_SMP_CRYPTO_STACK_MBEDTLS
+#if CONFIG_ESP32_BT_CTLR_BR_EDR_CRYPTO
     psa_key_attributes_t attr = PSA_KEY_ATTRIBUTES_INIT;
     psa_key_id_t key_id = 0;
     psa_status_t status;
@@ -642,6 +668,20 @@ const char *bredr_controller_get_compile_version(void)
     return co_orca_get_git_version_str();
 }
 
+orca_mempool_t tlsf_create_with_pool(void *mem, size_t pool_bytes, size_t max_bytes);
+void tlsf_destroy(orca_mempool_t tlsf);
+void *tlsf_malloc(orca_mempool_t tlsf, size_t size);
+void tlsf_free(orca_mempool_t tlsf, void *ptr);
+size_t tlsf_block_size(void *ptr);
+size_t tlsf_alloc_overhead(void);
+
+struct orca_mempool_ops s_orca_mempool_ops = {
+    .create_with_pool = tlsf_create_with_pool,
+    .destroy = NULL,
+    .malloc = tlsf_malloc,
+    .free = tlsf_free,
+};
+
 static int bredr_ctrl_setup_callback(void)
 {
     int ret = 0;
@@ -727,22 +767,6 @@ static int bredr_ctrl_setup_callback(void)
         }
 #endif /* UC_BR_EDR_DTM_EN */
 
-#if UC_BR_EDR_SAM_EN
-        ret = bredr_ctrl_feat_sam_en();
-        if (ret != 0) {
-            ESP_LOGE(BREDR_LOG_TAG, "bredr_ctrl_feat_sam_en failed, ret:%d", ret);
-            break;
-        }
-#endif /* UC_BR_EDR_SAM_EN */
-
-#if UC_BR_EDR_MWS_EN
-        ret = bredr_ctrl_feat_mws_en();
-        if (ret != 0) {
-            ESP_LOGE(BREDR_LOG_TAG, "bredr_ctrl_feat_mws_en failed, ret:%d", ret);
-            break;
-        }
-#endif /* UC_BR_EDR_MWS_EN */
-
 #if CONFIG_SW_COEXIST_ENABLE
         ret = bredr_ctrl_feat_coex_en();
         if (ret != 0) {
@@ -750,14 +774,6 @@ static int bredr_ctrl_setup_callback(void)
             break;
         }
 #endif /* CONFIG_SW_COEXIST_ENABLE */
-
-#if UC_BR_EDR_DYNAMIC_TX_PWR_EN
-        ret = bredr_ctrl_tx_pwr_configure_en();
-        if (ret != 0) {
-            ESP_LOGE(BREDR_LOG_TAG, "bredr_ctrl_tx_pwr_configure_en failed, ret:%d", ret);
-            break;
-        }
-#endif /* UC_BR_EDR_DYNAMIC_TX_PWR_EN */
     } while (0);
 
     return ret;
@@ -768,7 +784,7 @@ static int bredr_ctrl_ext_dep_callback(void)
     int ret = 0;
 
     do {
-#if CONFIG_BT_SMP_CRYPTO_STACK_MBEDTLS
+#if CONFIG_ESP32_BT_CTLR_BR_EDR_CRYPTO
         psa_status_t psa_st = psa_crypto_init();
         if (psa_st != PSA_SUCCESS) {
             ESP_LOGE(BREDR_LOG_TAG, "psa_crypto_init failed: %d", (int)psa_st);
@@ -792,163 +808,6 @@ static int bredr_ctrl_ext_dep_callback(void)
     return ret;
 }
 
-static int bredr_log_printf(const char *fmt, ...)
-{
-    if (fmt == NULL) {
-        return -1;
-    }
-
-    char level_ch = 'I';
-    const char *log_fmt = fmt;
-    size_t log_fmt_len = strnlen(fmt, BREDR_LOG_BUFFER_SIZE);
-
-    if (log_fmt_len >= BREDR_LOG_LEVEL_PREFIX_LEN && fmt[0] == '[' && fmt[2] == ']' && fmt[3] == ' ') {
-        level_ch = fmt[1];
-        log_fmt += BREDR_LOG_LEVEL_PREFIX_LEN;
-        log_fmt_len = strnlen(log_fmt, BREDR_LOG_BUFFER_SIZE);
-    }
-
-    va_list ap;
-    va_start(ap, fmt);
-    const char *tag = va_arg(ap, const char *);
-
-    if (log_fmt_len >= BREDR_LOG_TAG_PREFIX_LEN && log_fmt[0] == '%' && log_fmt[1] == 's' && log_fmt[2] == ':' &&
-        log_fmt[3] == ' ') {
-        log_fmt += BREDR_LOG_TAG_PREFIX_LEN;
-    }
-
-    char buf[BREDR_LOG_BUFFER_SIZE];
-    int len = vsnprintf(buf, sizeof(buf), log_fmt, ap);
-    va_end(ap);
-    if (len <= 0) {
-        return len;
-    }
-
-    switch (level_ch) {
-    case 'E': ESP_LOGE(tag, "%s", buf); break;
-    case 'W': ESP_LOGW(tag, "%s", buf); break;
-    case 'D': ESP_LOGD(tag, "%s", buf); break;
-    case 'V': ESP_LOGV(tag, "%s", buf); break;
-    default: ESP_LOGI(tag, "%s", buf); break;
-    }
-
-    return len;
-}
-
-esp_err_t esp_bredr_tx_power_range_get(int8_t *min_power, int8_t *max_power)
-{
-    if (min_power == NULL && max_power == NULL) {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    uint8_t pwr_tbl_sz = 0;
-    const int8_t *pwr_tbl = wr_btdm_external_bb_get_tx_pwr_table(&pwr_tbl_sz, TX_PWR_TABLE_MODEM_CFG_BREDR);
-
-    if (pwr_tbl == NULL || pwr_tbl_sz == 0) {
-        return ESP_ERR_NOT_SUPPORTED;
-    }
-
-    /* The power table is ordered from the lowest to the highest power level */
-    if (min_power != NULL) {
-        *min_power = pwr_tbl[0];
-    }
-    if (max_power != NULL) {
-        *max_power = pwr_tbl[pwr_tbl_sz - 1];
-    }
-
-    return ESP_OK;
-}
-
-#if UC_BR_EDR_DYNAMIC_TX_PWR_EN
-esp_err_t esp_bredr_acl_dft_tx_power_range_set(int8_t min_power, int8_t max_power)
-{
-    esp_bt_controller_status_t status = esp_bt_controller_get_status();
-    if (status != ESP_BT_CONTROLLER_STATUS_INITED && status != ESP_BT_CONTROLLER_STATUS_ENABLED) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
-    if (min_power > max_power) {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    int8_t chip_min = 0;
-    int8_t chip_max = 0;
-    esp_err_t err = esp_bredr_tx_power_range_get(&chip_min, &chip_max);
-    if (err != ESP_OK) {
-        return err;
-    }
-    if (min_power < chip_min || max_power > chip_max) {
-        ESP_LOGE(BREDR_LOG_TAG, "ACL tx power range [%d, %d] dBm out of supported range [%d, %d] dBm",
-                 min_power, max_power, chip_min, chip_max);
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    return bredr_ctrl_configure_acl_dft_tx_pwr(min_power, max_power) == 0 ? ESP_OK : ESP_FAIL;
-}
-
-esp_err_t esp_bredr_acl_dft_tx_power_range_get(int8_t *min_power, int8_t *max_power)
-{
-    esp_bt_controller_status_t status = esp_bt_controller_get_status();
-    if (status != ESP_BT_CONTROLLER_STATUS_INITED && status != ESP_BT_CONTROLLER_STATUS_ENABLED) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
-    if (min_power == NULL || max_power == NULL) {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    return bredr_ctrl_read_acl_dft_tx_pwr(min_power, max_power) == 0 ? ESP_OK : ESP_FAIL;
-}
-#endif // UC_BR_EDR_DYNAMIC_TX_PWR_EN
-
-/* Check a single configured TX power value against [min_power, max_power]. */
-static bool bredr_check_tx_pwr(const char *name, int8_t value, int8_t min_power, int8_t max_power)
-{
-    if (value < min_power || value > max_power) {
-        ESP_LOGE(BREDR_LOG_TAG, "%s tx power %d dBm out of supported range [%d, %d] dBm", name, value, min_power, max_power);
-        return false;
-    }
-    return true;
-}
-
-/*
- * Validate the user-configured BR/EDR TX power values against the range actually supported by the chip.
- * The menuconfig limits only describe the maximum possible range, but the achievable range can be narrower depending on the chip.
- * Returns ESP_ERR_INVALID_ARG if any configured value is out of range so that controller init can be aborted.
- */
-static esp_err_t bredr_validate_tx_pwr_cfg(const esp_bt_ctrl_bredr_config_t *bredr_cfg)
-{
-    int8_t min_power = 0;
-    int8_t max_power = 0;
-
-    esp_err_t ret = esp_bredr_tx_power_range_get(&min_power, &max_power);
-    if (ret != ESP_OK) {
-        ESP_LOGE(BREDR_LOG_TAG, "Failed to get TX power range, err 0x%x", ret);
-        return ret;
-    }
-
-    bool valid = true;
-    valid &= bredr_check_tx_pwr("ACL min", bredr_cfg->acl_min_tx_pwr, min_power, max_power);
-    valid &= bredr_check_tx_pwr("ACL max", bredr_cfg->acl_max_tx_pwr, min_power, max_power);
-    valid &= bredr_check_tx_pwr("Page", bredr_cfg->page_tx_pwr, min_power, max_power);
-    valid &= bredr_check_tx_pwr("Page Scan", bredr_cfg->pscan_tx_pwr, min_power, max_power);
-    valid &= bredr_check_tx_pwr("Inquiry Scan", bredr_cfg->iscan_tx_pwr, min_power, max_power);
-#if UC_BR_EDR_APB_EN
-    valid &= bredr_check_tx_pwr("APB", bredr_cfg->apb_tx_pwr, min_power, max_power);
-#endif
-#if UC_BR_EDR_CPB_TX_LINK_NB
-    valid &= bredr_check_tx_pwr("CPB", bredr_cfg->cpb_tx_pwr, min_power, max_power);
-    valid &= bredr_check_tx_pwr("Sync Train", bredr_cfg->strain_tx_pwr, min_power, max_power);
-#endif
-
-    if (bredr_cfg->acl_min_tx_pwr > bredr_cfg->acl_max_tx_pwr) {
-        ESP_LOGE(BREDR_LOG_TAG, "ACL min tx power %d dBm greater than max %d dBm", bredr_cfg->acl_min_tx_pwr, bredr_cfg->acl_max_tx_pwr);
-        valid = false;
-    }
-
-    return valid ? ESP_OK : ESP_ERR_INVALID_ARG;
-}
-
 int esp_bredr_controller_init(esp_bt_controller_config_t *cfg)
 {
     int status;
@@ -956,32 +815,16 @@ int esp_bredr_controller_init(esp_bt_controller_config_t *cfg)
 
     ESP_LOGI(BREDR_LOG_TAG, "BT controller compile version [%s]", co_orca_get_git_version_str());
 
-    err = bredr_validate_tx_pwr_cfg(&cfg->bredr);
-    if (err != ESP_OK) {
-        return err;
-    }
-
     bredr_register_setup_callback(bredr_ctrl_setup_callback);
     bredr_register_ext_dep_callback(bredr_ctrl_ext_dep_callback);
 
-    uint32_t shared_mem = (cfg->bredr.max_acl_conn > 1) ? (1024 * 4) : (1024 * 3);
-    cfg->bredr.mempool_size = shared_mem + 1024 * cfg->bredr.max_acl_conn;
-    cfg->bredr.mempool_ops = bredr_mempool_ops_get();
-
-    uint32_t bredr_btdm_version = 0;
-    uint32_t bredr_btdm_size = 0;
-    bredr_ctrl_get_btdm_info(&bredr_btdm_version, &bredr_btdm_size);
-    if ((cfg->btdm.version != bredr_btdm_version) || (sizeof(esp_bt_ctrl_btdm_config_t) != bredr_btdm_size)) {
-        ESP_LOGE(BREDR_LOG_TAG, "btdm version used by bredr check failed, version:%x, size:%d", bredr_btdm_version, bredr_btdm_size);
-        return ESP_ERR_INVALID_VERSION;
-    }
+    cfg->bredr.mempool_size = 1024 * (cfg->bredr.max_acl_conn + 2);
+    cfg->bredr.mempool_ops = &s_orca_mempool_ops;
 
     status = bredr_controller_init(&cfg->bredr);
     if (status != 0) {
         ESP_LOGE(BREDR_LOG_TAG, "bredr_controller_init failed, status:%d", status);
         err = ESP_ERR_NO_MEM;
-    } else {
-        r_orca_log_set_printf(bredr_log_printf);
     }
 
     return err;
@@ -999,34 +842,16 @@ void bredr_stack_deinit(void)
 
 int bredr_stack_enable(void)
 {
-#ifdef CONFIG_BT_BLUEDROID_ENABLED
-    bt_stack_enableSecCtrlVsCmd(true);
-#endif // CONFIG_BT_BLUEDROID_ENABLED
-#if UC_BR_EDR_POWER_CTRL_VSC_ENABLED
-    bt_stack_enablePwrCtrlVsCmd(true);
-#endif // UC_BR_EDR_POWER_CTRL_VSC_ENABLED
     return 0;
 }
 
 void bredr_stack_disable(void)
 {
-#ifdef CONFIG_BT_BLUEDROID_ENABLED
-    bt_stack_enableSecCtrlVsCmd(false);
-#endif // CONFIG_BT_BLUEDROID_ENABLED
-#if UC_BR_EDR_POWER_CTRL_VSC_ENABLED
-    bt_stack_enablePwrCtrlVsCmd(false);
-#endif // UC_BR_EDR_POWER_CTRL_VSC_ENABLED
-}
 
-int bredr_stack_reset(void)
-{
-    r_bredr_controller_reset();
-
-    return 0;
 }
 
 #if CONFIG_FREERTOS_USE_TICKLESS_IDLE
-esp_err_t sleep_modem_bredr_mac_retention_create(void)
+esp_err_t sleep_modem_bredr_mac_modem_state_init(void)
 {
     uint8_t size;
     const sleep_retention_entries_config_t *bredr_mac_modem_config = r_bredr_mac_retention_link_get(&size);
