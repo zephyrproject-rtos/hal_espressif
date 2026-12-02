@@ -55,7 +55,7 @@ static esp_reset_reason_t get_reset_reason(soc_reset_reason_t rtc_reset_reason, 
     case RESET_REASON_CORE_EFUSE_CRC:
         return ESP_RST_EFUSE;
 
-    case RESET_REASON_CORE_PWR_GLITCH:
+    case RESET_REASON_SYS_PWR_GLITCH:
         return ESP_RST_PWR_GLITCH;
 
     case RESET_REASON_CPU0_JTAG:
@@ -66,7 +66,7 @@ static esp_reset_reason_t get_reset_reason(soc_reset_reason_t rtc_reset_reason, 
     }
 }
 
-static void esp_reset_reason_init(void)
+static void __attribute__((constructor)) esp_reset_reason_init(void)
 {
     esp_reset_reason_t hint = esp_reset_reason_get_hint();
     s_reset_reason = get_reset_reason(esp_rom_get_reset_reason(PRO_CPU_NUM), hint);

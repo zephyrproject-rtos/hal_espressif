@@ -23,70 +23,102 @@
 
 #define MD5_MAC_LEN 16
 #ifdef CONFIG_IEEE80211R
-int wpa_ft_mic(const u8 *kck, size_t kck_len, const u8 *sta_addr,
-               const u8 *ap_addr, u8 transaction_seqnum,
-               const u8 *mdie, size_t mdie_len,
+int wpa_ft_mic(int key_mgmt, const u8 *kck, size_t kck_len, const u8 *sta_addr,
+	       const u8 *ap_addr, u8 transaction_seqnum,
+	       const u8 *mdie, size_t mdie_len,
 	       const u8 *ftie, size_t ftie_len,
 	       const u8 *rsnie, size_t rsnie_len,
-               const u8 *rsnxe, size_t rsnxe_len,
-	       const u8 *ric, size_t ric_len, u8 *mic)
+	       const u8 *ric, size_t ric_len,
+	       const u8 *rsnxe, size_t rsnxe_len,
+	       u8 *mic)
 {
-	u8 *buf, *pos;
-	size_t buf_len;
+	const u8 *addr[10];
+	size_t len[10];
+	size_t i, num_elem = 0;
+	u8 zero_mic[32];
+	size_t mic_len, fte_fixed_len;
+	int res;
 
-	if (kck_len != 16) {
+	if (kck_len == 16) {
+		mic_len = 16;
+	} else {
 		wpa_printf(MSG_WARNING, "FT: Unsupported KCK length %u",
-				(unsigned int) kck_len);
+			   (unsigned int) kck_len);
 		return -1;
 	}
 
-	buf_len = 2 * ETH_ALEN + 1 + mdie_len + ftie_len + rsnie_len + ric_len + rsnxe_len;
-	buf = os_malloc(buf_len);
-	if (buf == NULL)
-		return -1;
+	fte_fixed_len = sizeof(struct rsn_ftie) - 16 + mic_len;
 
-	pos = buf;
-	os_memcpy(pos, sta_addr, ETH_ALEN);
-	pos += ETH_ALEN;
-	os_memcpy(pos, ap_addr, ETH_ALEN);
-	pos += ETH_ALEN;
-	*pos++ = transaction_seqnum;
+	addr[num_elem] = sta_addr;
+	len[num_elem] = ETH_ALEN;
+	num_elem++;
+
+	addr[num_elem] = ap_addr;
+	len[num_elem] = ETH_ALEN;
+	num_elem++;
+
+	addr[num_elem] = &transaction_seqnum;
+	len[num_elem] = 1;
+	num_elem++;
+
 	if (rsnie) {
-            os_memcpy(pos, rsnie, rsnie_len);
-            pos += rsnie_len;
+		addr[num_elem] = rsnie;
+		len[num_elem] = rsnie_len;
+		num_elem++;
 	}
 	if (mdie) {
-            os_memcpy(pos, mdie, mdie_len);
-            pos += mdie_len;
+		addr[num_elem] = mdie;
+		len[num_elem] = mdie_len;
+		num_elem++;
 	}
 	if (ftie) {
-            struct rsn_ftie *_ftie;
-            os_memcpy(pos, ftie, ftie_len);
-            if (ftie_len < 2 + sizeof(*_ftie)) {
-                os_free(buf);
-                return -1;
-            }
-            _ftie = (struct rsn_ftie *) (pos + 2);
-            os_memset(_ftie->mic, 0, sizeof(_ftie->mic));
-            pos += ftie_len;
-        }
-        if (ric) {
-            os_memcpy(pos, ric, ric_len);
-            pos += ric_len;
-        }
-        if (rsnxe) {
-            os_memcpy(pos, rsnxe, rsnxe_len);
-            pos += rsnxe_len;
-        }
-	wpa_hexdump(MSG_MSGDUMP, "FT: MIC data", buf, pos - buf);
-        if (omac1_aes_128(kck, buf, pos - buf, mic)) {
-            os_free(buf);
-            return -1;
-        }
+		if (ftie_len < 2 + fte_fixed_len)
+			return -1;
 
-	os_free(buf);
+		/* IE hdr and mic_control */
+		addr[num_elem] = ftie;
+		len[num_elem] = 2 + 2;
+		num_elem++;
 
-        return 0;
+		/* MIC field with all zeros */
+		os_memset(zero_mic, 0, mic_len);
+		addr[num_elem] = zero_mic;
+		len[num_elem] = mic_len;
+		num_elem++;
+
+		/* Rest of FTIE */
+		addr[num_elem] = ftie + 2 + 2 + mic_len;
+		len[num_elem] = ftie_len - (2 + 2 + mic_len);
+		num_elem++;
+	}
+	if (ric) {
+		addr[num_elem] = ric;
+		len[num_elem] = ric_len;
+		num_elem++;
+	}
+
+	if (rsnxe) {
+		addr[num_elem] = rsnxe;
+		len[num_elem] = rsnxe_len;
+		num_elem++;
+	}
+
+	for (i = 0; i < num_elem; i++)
+		wpa_hexdump(MSG_MSGDUMP, "FT: MIC data", addr[i], len[i]);
+	res = -1;
+	if (kck_len == 16 && key_mgmt == WPA_KEY_MGMT_FT_SAE_EXT_KEY) {
+		u8 hash[SHA256_MAC_LEN];
+
+		if (hmac_sha256_vector(kck, kck_len, num_elem, addr, len, hash))
+			return -1;
+		os_memcpy(mic, hash, 16);
+		res = 0;
+	}
+	if (kck_len == 16 && key_mgmt != WPA_KEY_MGMT_FT_SAE_EXT_KEY &&
+	    omac1_aes_128_vector(kck, num_elem, addr, len, mic) == 0)
+		res = 0;
+
+	return res;
 }
 
 
@@ -233,13 +265,15 @@ int wpa_ft_parse_ies(const u8 *ies, size_t ies_len,
 	}
 
 	/* Determine the end of the RIC IE(s) */
-	pos = parse->ric;
-	while (pos && pos + 2 <= end && pos + 2 + pos[1] <= end &&
-	       prot_ie_count) {
-		prot_ie_count--;
-		pos += 2 + pos[1];
+	if (parse->ric) {
+		pos = parse->ric;
+		while (pos && pos + 2 <= end && pos + 2 + pos[1] <= end &&
+		       prot_ie_count) {
+			prot_ie_count--;
+			pos += 2 + pos[1];
+		}
+		parse->ric_len = pos - parse->ric;
 	}
-	parse->ric_len = pos - parse->ric;
 	if (prot_ie_count) {
 	    wpa_printf(MSG_DEBUG, "FT: %d protected IEs missing from "
 		       "frame", (int) prot_ie_count);
@@ -259,6 +293,7 @@ static unsigned int wpa_kck_len(int akmp, size_t pmk_len)
 	case WPA_KEY_MGMT_OWE:
 		return pmk_len / 2;
 	case WPA_KEY_MGMT_SAE_EXT_KEY:
+	case WPA_KEY_MGMT_FT_SAE_EXT_KEY:
 		return pmk_len / 2;
 	default:
 		return 16;
@@ -273,6 +308,7 @@ static unsigned int wpa_kek_len(int akmp, size_t pmk_len)
 	case WPA_KEY_MGMT_OWE:
 		return pmk_len <= 32 ? 16 : 32;
 	case WPA_KEY_MGMT_SAE_EXT_KEY:
+	case WPA_KEY_MGMT_FT_SAE_EXT_KEY:
 		return pmk_len <= 32 ? 16 : 32;
 	default:
 		return 16;
@@ -286,6 +322,7 @@ unsigned int wpa_mic_len(int akmp, size_t pmk_len)
 	case WPA_KEY_MGMT_IEEE8021X_SUITE_B_192:
 		return 24;
 	case WPA_KEY_MGMT_SAE_EXT_KEY:
+	case WPA_KEY_MGMT_FT_SAE_EXT_KEY:
 		return pmk_len / 2;
 	default:
 		return 16;
@@ -339,19 +376,18 @@ static int rsn_key_mgmt_to_bitfield(const u8 *s)
 		return WPA_KEY_MGMT_FT_PSK;
 #endif /* CONFIG_IEEE80211R */
 #ifdef CONFIG_IEEE80211W
-        /* The SAE selectors are recognized regardless of CONFIG_WPA3_SAE so
-         * that scan results classify a WPA3 network as SAE instead of open.
-         * ESP-IDF solves this with a dedicated scan-only parser reached
-         * through a wpa_funcs entry the current Wi-Fi libraries do not call.
-         * Drop this local change once the libraries and the scan-only parser
-         * are picked up by a HAL sync.
-         */
+#ifdef CONFIG_WPA3_SAE
         if (RSN_SELECTOR_GET(s) == RSN_AUTH_KEY_MGMT_SAE)
                 return WPA_KEY_MGMT_SAE;
         if (RSN_SELECTOR_GET(s) == RSN_AUTH_KEY_MGMT_SAE_EXT_KEY)
                 return WPA_KEY_MGMT_SAE_EXT_KEY;
         if (RSN_SELECTOR_GET(s) == RSN_AUTH_KEY_MGMT_FT_SAE)
                 return WPA_KEY_MGMT_FT_SAE;
+#ifdef CONFIG_IEEE80211R
+        if (RSN_SELECTOR_GET(s) == RSN_AUTH_KEY_MGMT_FT_SAE_EXT_KEY)
+                return WPA_KEY_MGMT_FT_SAE_EXT_KEY;
+#endif /* CONFIG_IEEE80211R */
+#endif /* CONFIG_WPA3_SAE */
 	if (RSN_SELECTOR_GET(s) == RSN_AUTH_KEY_MGMT_802_1X_SHA256)
 		return WPA_KEY_MGMT_IEEE8021X_SHA256;
 	if (RSN_SELECTOR_GET(s) == RSN_AUTH_KEY_MGMT_PSK_SHA256)
@@ -374,6 +410,74 @@ static int rsn_key_mgmt_to_bitfield(const u8 *s)
                 return WPA_KEY_MGMT_DPP;
 #endif /* CONFIG_DPP */
 
+
+	return 0;
+}
+
+static int rsn_selector_to_bitfield_scan_only(const u8 *s)
+{
+	u32 sel = RSN_SELECTOR_GET(s);
+
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 0))
+		return WPA_CIPHER_NONE;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 1))
+		return WPA_CIPHER_WEP40;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 2))
+		return WPA_CIPHER_TKIP;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 4))
+		return WPA_CIPHER_CCMP;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 5))
+		return WPA_CIPHER_WEP104;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 6))
+		return WPA_CIPHER_AES_128_CMAC;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 7))
+		return WPA_CIPHER_GTK_NOT_USED;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 8))
+		return WPA_CIPHER_GCMP;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 9))
+		return WPA_CIPHER_GCMP_256;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 11))
+		return WPA_CIPHER_BIP_GMAC_128;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 12))
+		return WPA_CIPHER_BIP_GMAC_256;
+
+	return 0;
+}
+
+static int rsn_key_mgmt_to_bitfield_scan_only(const u8 *s)
+{
+	u32 sel = RSN_SELECTOR_GET(s);
+
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 1))
+		return WPA_KEY_MGMT_IEEE8021X;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 2))
+		return WPA_KEY_MGMT_PSK;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 3))
+		return WPA_KEY_MGMT_FT_IEEE8021X;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 4))
+		return WPA_KEY_MGMT_FT_PSK;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 5))
+		return WPA_KEY_MGMT_IEEE8021X_SHA256;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 6))
+		return WPA_KEY_MGMT_PSK_SHA256;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 8))
+		return WPA_KEY_MGMT_SAE;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 9))
+		return WPA_KEY_MGMT_FT_SAE;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 11))
+		return WPA_KEY_MGMT_IEEE8021X_SUITE_B;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 12))
+		return WPA_KEY_MGMT_IEEE8021X_SUITE_B_192;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 13))
+		return WPA_KEY_MGMT_FT_IEEE8021X_SHA384;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 18))
+		return WPA_KEY_MGMT_OWE;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 24))
+		return WPA_KEY_MGMT_SAE_EXT_KEY;
+	if (sel == RSN_SELECTOR(0x00, 0x0f, 0xac, 25))
+		return WPA_KEY_MGMT_FT_SAE_EXT_KEY;
+	if (sel == RSN_SELECTOR(0x50, 0x6f, 0x9a, 0x02))
+		return WPA_KEY_MGMT_DPP;
 
 	return 0;
 }
@@ -436,15 +540,31 @@ int wpa_parse_wpa_ie_rsnxe(const u8 *rsnxe_ie, size_t rsnxe_ie_len,
 	return 0;
 }
 
-/**
- * wpa_parse_wpa_ie_rsn - Parse RSN IE
- * @rsn_ie: Buffer containing RSN IE
- * @rsn_ie_len: RSN IE buffer length (including IE number and length octets)
- * @data: Pointer to structure that will be filled in with parsed data
- * Returns: 0 on success, <0 on failure
- */
-int wpa_parse_wpa_ie_rsn(const u8 *rsn_ie, size_t rsn_ie_len,
-			 struct wpa_ie_data *data)
+int wpa_parse_wpa_ie_rsnxe_scan_only(const u8 *rsnxe_ie, size_t rsnxe_ie_len,
+				     struct wpa_ie_data *data)
+{
+	uint8_t rsnxe_capa = 0;
+
+	memset(data, 0, sizeof(*data));
+
+	if (rsnxe_ie_len < 3 || !rsnxe_ie) {
+		return -1;
+	}
+	if (rsnxe_ie[0] == WLAN_EID_VENDOR_SPECIFIC &&
+	    rsnxe_ie[1] >= 1 + 4) {
+		rsnxe_capa = rsnxe_ie[2 + 4];
+	} else {
+		rsnxe_capa = rsnxe_ie[2];
+	}
+	data->rsnxe_capa = rsnxe_capa;
+	return 0;
+}
+
+static int wpa_parse_wpa_ie_rsn_common(const u8 *rsn_ie, size_t rsn_ie_len,
+				       struct wpa_ie_data *data,
+				       int (*selector_to_bitfield)(const u8 *),
+				       int (*key_mgmt_to_bitfield)(const u8 *),
+				       bool validate_mgmt_group)
 {
 	const u8 *pos;
 	int left;
@@ -473,9 +593,9 @@ int wpa_parse_wpa_ie_rsn(const u8 *rsn_ie, size_t rsn_ie_len,
 	}
 
 	if (rsn_ie_len >= 2 + 4 + 2 && rsn_ie[1] >= 4 + 2 &&
-		   rsn_ie[1] == rsn_ie_len - 2 &&
-		   (WPA_GET_BE32(&rsn_ie[2]) == RSNE_OVERRIDE_IE_VENDOR_TYPE) &&
-		   WPA_GET_LE16(&rsn_ie[2 + 4]) == RSN_VERSION) {
+	    rsn_ie[1] == rsn_ie_len - 2 &&
+	    (WPA_GET_BE32(&rsn_ie[2]) == RSNE_OVERRIDE_IE_VENDOR_TYPE) &&
+	    WPA_GET_LE16(&rsn_ie[2 + 4]) == RSN_VERSION) {
 		pos = rsn_ie + 2 + 4 + 2;
 		left = rsn_ie_len - 2 - 4 - 2;
 	} else {
@@ -496,7 +616,7 @@ int wpa_parse_wpa_ie_rsn(const u8 *rsn_ie, size_t rsn_ie_len,
 	}
 
 	if (left >= RSN_SELECTOR_LEN) {
-		data->group_cipher = rsn_selector_to_bitfield(pos);
+		data->group_cipher = selector_to_bitfield(pos);
 		data->has_group = 1;
 		pos += RSN_SELECTOR_LEN;
 		left -= RSN_SELECTOR_LEN;
@@ -519,7 +639,7 @@ int wpa_parse_wpa_ie_rsn(const u8 *rsn_ie, size_t rsn_ie_len,
 		if (count)
 			data->has_pairwise = 1;
 		for (i = 0; i < count; i++) {
-			data->pairwise_cipher |= rsn_selector_to_bitfield(pos);
+			data->pairwise_cipher |= selector_to_bitfield(pos);
 			pos += RSN_SELECTOR_LEN;
 			left -= RSN_SELECTOR_LEN;
 		}
@@ -540,7 +660,7 @@ int wpa_parse_wpa_ie_rsn(const u8 *rsn_ie, size_t rsn_ie_len,
 			return -6;
 		}
 		for (i = 0; i < count; i++) {
-			data->key_mgmt |= rsn_key_mgmt_to_bitfield(pos);
+			data->key_mgmt |= key_mgmt_to_bitfield(pos);
 			pos += RSN_SELECTOR_LEN;
 			left -= RSN_SELECTOR_LEN;
 		}
@@ -575,8 +695,9 @@ int wpa_parse_wpa_ie_rsn(const u8 *rsn_ie, size_t rsn_ie_len,
 	}
 
 	if (left >= 4) {
-		data->mgmt_group_cipher = rsn_selector_to_bitfield(pos);
-		if (!wpa_cipher_valid_mgmt_group(data->mgmt_group_cipher)) {
+		data->mgmt_group_cipher = selector_to_bitfield(pos);
+		if (validate_mgmt_group &&
+		    !wpa_cipher_valid_mgmt_group(data->mgmt_group_cipher)) {
 			wpa_printf(MSG_DEBUG,
 				   "%s: Unsupported management group cipher 0x%x (%08x)",
 				   __func__, data->mgmt_group_cipher,
@@ -593,6 +714,30 @@ int wpa_parse_wpa_ie_rsn(const u8 *rsn_ie, size_t rsn_ie_len,
 	}
 
 	return 0;
+}
+
+/**
+ * wpa_parse_wpa_ie_rsn - Parse RSN IE
+ * @rsn_ie: Buffer containing RSN IE
+ * @rsn_ie_len: RSN IE buffer length (including IE number and length octets)
+ * @data: Pointer to structure that will be filled in with parsed data
+ * Returns: 0 on success, <0 on failure
+ */
+int wpa_parse_wpa_ie_rsn(const u8 *rsn_ie, size_t rsn_ie_len,
+			 struct wpa_ie_data *data)
+{
+	return wpa_parse_wpa_ie_rsn_common(rsn_ie, rsn_ie_len, data,
+					   rsn_selector_to_bitfield,
+					   rsn_key_mgmt_to_bitfield, true);
+}
+
+int wpa_parse_wpa_ie_rsn_scan_only(const u8 *rsn_ie, size_t rsn_ie_len,
+				   struct wpa_ie_data *data)
+{
+	return wpa_parse_wpa_ie_rsn_common(rsn_ie, rsn_ie_len, data,
+					   rsn_selector_to_bitfield_scan_only,
+					   rsn_key_mgmt_to_bitfield_scan_only,
+					   false);
 }
 
 int wpa_parse_wpa_ie_wpa(const u8 *wpa_ie, size_t wpa_ie_len,
@@ -969,6 +1114,7 @@ int wpa_eapol_key_mic(const u8 *key, size_t key_len, int akmp, int ver,
                 case WPA_KEY_MGMT_FT_SAE:
 			return omac1_aes_128(key, buf, len, mic);
 		case WPA_KEY_MGMT_SAE_EXT_KEY:
+		case WPA_KEY_MGMT_FT_SAE_EXT_KEY:
 			wpa_printf(MSG_DEBUG,
 				   "WPA: EAPOL-Key MIC using HMAC-SHA%u (AKM-defined - SAE-EXT-KEY)",
 				   (unsigned int) key_len * 8 * 2);
@@ -1072,6 +1218,12 @@ u32 wpa_akm_to_suite(int akm)
 		return RSN_AUTH_KEY_MGMT_SAE_EXT_KEY;
 	if (akm & WPA_KEY_MGMT_FT_SAE)
 		return RSN_AUTH_KEY_MGMT_FT_SAE;
+#ifdef CONFIG_IEEE80211R
+#ifdef CONFIG_WPA3_SAE
+	if (akm & WPA_KEY_MGMT_FT_SAE_EXT_KEY)
+		return RSN_AUTH_KEY_MGMT_FT_SAE_EXT_KEY;
+#endif /* CONFIG_WPA3_SAE */
+#endif /* CONFIG_IEEE80211R */
 	if (akm & WPA_KEY_MGMT_OWE)
 		return RSN_AUTH_KEY_MGMT_OWE;
 	return 0;
@@ -1525,6 +1677,20 @@ int wpa_cipher_valid_pairwise(int cipher)
 }
 
 
+int wpa_cipher_valid_group(int cipher)
+{
+	if (cipher == WPA_CIPHER_CCMP ||
+	    cipher == WPA_CIPHER_GCMP ||
+	    cipher == WPA_CIPHER_TKIP)
+		return 1;
+#ifdef CONFIG_GCMP
+	if (cipher == WPA_CIPHER_GCMP_256)
+		return 1;
+#endif /* CONFIG_GCMP */
+	return 0;
+}
+
+
 
 u32 wpa_cipher_to_suite(int proto, int cipher)
 {
@@ -1663,6 +1829,13 @@ static int wpa_parse_generic(const u8 *pos, const u8 *end,
 		ie->gtk = p;
 		ie->gtk_len = left;
 		wpa_hexdump_key(MSG_DEBUG, "WPA: GTK in EAPOL-Key", pos, dlen);
+		return 0;
+	}
+
+	if (left >= 2 && selector == RSN_KEY_DATA_KEYID) {
+		ie->key_id = p;
+		ie->key_id_len = left;
+		wpa_hexdump(MSG_DEBUG, "WPA: KeyID in EAPOL-Key", pos, dlen);
 		return 0;
 	}
 

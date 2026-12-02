@@ -77,7 +77,7 @@
 #define DR_REG_INTR0_BASE                         0x20585000
 #define DR_REG_HP_SYS_BASE                        0x20586000
 #define DR_REG_HP_SYS_CLKRST_BASE                 0x20587000
-#define DR_REG_CNNT_PAD_CTRL_BASE                 0x20588000
+#define DR_REG_CNNT_IO_MUX_BASE                   0x20588000
 #define DR_REG_HP_ALIVE_SYS_BASE                  0x20589000
 #define DR_REG_HP_PERI1_PMS_BASE                  0x2058A000
 #define DR_REG_LP_SYS_BASE                        0x20700000
@@ -126,8 +126,6 @@
  */
 #define DR_REG_UART_BASE                        DR_REG_UART0_BASE
 #define DR_REG_TIMERGROUP0_BASE                 DR_REG_TIMERG0_BASE
-#define DR_REG_TWAI0_BASE                       DR_REG_TWAIFD0_BASE
-#define DR_REG_TWAI1_BASE                       DR_REG_TWAIFD1_BASE
 #define DR_REG_TIMERGROUP1_BASE                 DR_REG_TIMERG1_BASE
 #define DR_REG_I2S_BASE                         DR_REG_I2S0_BASE
 #define DR_REG_INTERRUPT_MATRIX_BASE            DR_REG_INTR0_BASE

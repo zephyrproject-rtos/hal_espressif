@@ -1,3 +1,7 @@
+if(IDF_CUSTOM_TOOLCHAIN)
+    return()
+endif()
+
 if(CONFIG_IDF_TOOLCHAIN_GCC)
     # Common flags
     idf_toolchain_add_flags(LINK_OPTIONS "-nostartfiles")
@@ -7,17 +11,19 @@ if(CONFIG_IDF_TOOLCHAIN_GCC)
         idf_toolchain_add_flags(COMPILE_OPTIONS "-Wno-frame-address")
     elseif(CONFIG_IDF_TARGET_ESP32C2 OR
            CONFIG_IDF_TARGET_ESP32C3)
-        set(_march "rv32imc_zicsr_zifencei")
+        set(_march "rv32imc")
     elseif(CONFIG_IDF_TARGET_ESP32C5 OR
            CONFIG_IDF_TARGET_ESP32C6 OR
            CONFIG_IDF_TARGET_ESP32C61 OR
            CONFIG_IDF_TARGET_ESP32H2 OR
            CONFIG_IDF_TARGET_ESP32H21)
-        set(_march "rv32imac_zicsr_zifencei_zaamo_zalrsc")
-    elseif(CONFIG_IDF_TARGET_ESP32H4)
-        set(_march "rv32imafcb_zicsr_zifencei_zaamo_zalrsc")
-    elseif(CONFIG_IDF_TARGET_ESP32P4 OR CONFIG_IDF_TARGET_ESP32S31)
-        set(_march "rv32imafc_zicsr_zifencei_zaamo_zalrsc")
+        set(_march "rv32imac")
+    elseif(CONFIG_IDF_TARGET_ESP32P4 AND CONFIG_ESP32P4_SELECTS_REV_LESS_V3)
+        set(_march "rv32imafc")
+    elseif(CONFIG_IDF_TARGET_ESP32H4 OR
+           CONFIG_IDF_TARGET_ESP32P4 OR
+           CONFIG_IDF_TARGET_ESP32S31)
+        set(_march "rv32imafcb")
     elseif(NOT(CONFIG_IDF_TARGET_ESP32S2 OR CONFIG_IDF_TARGET_ESP32S3))
         message(FATAL_ERROR "Unknown Espressif target: ${CONFIG_IDF_TARGET}")
     endif()
@@ -35,12 +41,11 @@ if(CONFIG_IDF_TOOLCHAIN_GCC)
 
         # Clean compile options that were added by previous configurations and may be outdated
         idf_toolchain_remove_flags(COMPILE_OPTIONS "-march="
+                                                   "-mtune="
                                                    "-mno-cm-push-reverse"
                                                    "-mno-cm-popret")
 
-        if(CONFIG_SOC_CPU_HAS_ZB_EXTENSIONS)
-            set(_march "${_march}_zba_zbb_zbs")
-        endif()
+        set(_march "${_march}_zicsr_zifencei")
 
         if((CONFIG_SOC_CPU_HAS_ZC_EXTENSIONS AND NOT CONFIG_SOC_CPU_ZCMP_WORKAROUND) OR
            CONFIG_COMPILER_ENABLE_RISCV_ZCMP)
@@ -61,14 +66,15 @@ if(CONFIG_IDF_TOOLCHAIN_GCC)
         endif()
 
         if(CONFIG_SOC_CPU_HAS_PIE)
-            set(_march "${_march}_xespv")
             if(CONFIG_ESP32P4_SELECTS_REV_LESS_V3)
-                set(_march "${_march}2p1")
+                set(_march "${_march}_xespv2p1")
+            else()
+                set(_march "${_march}_xespv2p2")
             endif()
         endif()
 
         if(CONFIG_SOC_CPU_HAS_DSP)
-            set(_march "${_march}_xespdsp")
+            set(_march "${_march}_xespdsp2p1")
         endif()
 
         # Set ABI and ARCH options
@@ -78,9 +84,13 @@ if(CONFIG_IDF_TOOLCHAIN_GCC)
         idf_toolchain_add_flags(COMPILE_OPTIONS "-march=${_march}")
 
         if(NOT CONFIG_SOC_CPU_MISALIGNED_ACCESS_ON_PMP_MISMATCH_ISSUE)
-            idf_toolchain_add_flags(COMPILE_OPTIONS "-mtune=esp-base")
+            check_c_compiler_flag("-mtune=${CONFIG_IDF_TARGET}" COMPILER_SUPPORTS_MTUNE_${CONFIG_IDF_TARGET})
+            if(COMPILER_SUPPORTS_MTUNE_${CONFIG_IDF_TARGET})
+                idf_toolchain_add_flags(COMPILE_OPTIONS "-mtune=${CONFIG_IDF_TARGET}")
+            else()
+                idf_toolchain_add_flags(COMPILE_OPTIONS "-mtune=esp-base")
+            endif()
         endif()
-        idf_toolchain_rerun_abi_detection()
     else()
         message(FATAL_ERROR "Unknown Espressif architecture: ${CONFIG_IDF_TARGET_ARCH}")
     endif()
@@ -99,7 +109,6 @@ elseif(CONFIG_IDF_TOOLCHAIN_CLANG)
         else()
             idf_toolchain_add_flags(COMPILE_OPTIONS "-mcpu=${CONFIG_IDF_TARGET}")
         endif()
-        idf_toolchain_rerun_abi_detection()
     else()
         message(FATAL_ERROR "Unknown Espressif architecture: ${CONFIG_IDF_TARGET_ARCH}")
     endif()

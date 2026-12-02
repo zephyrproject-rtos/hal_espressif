@@ -37,27 +37,27 @@
 
 typedef hci_driver_packet_t *(hci_h4_alloc_cmd)(void);
 typedef void *(hci_h4_alloc_evt)(int);
-#if UC_BT_CTRL_BLE_IS_ENABLE
+#if CONFIG_BT_CTRL_BLE_ENABLE
 typedef struct ble_mbuf *(hci_h4_alloc_acl)(void);
 typedef void *(hci_h4_alloc_iso)(uint32_t);
-#endif /* UC_BT_CTRL_BLE_IS_ENABLE */
-#if UC_BT_CTRL_BR_EDR_IS_ENABLE
+#endif // #if CONFIG_BT_CTRL_BLE_ENABLE
+#if CONFIG_BT_CTRL_BREDR_ENABLE
 typedef hci_driver_packet_t *(hci_h4_alloc_sync)(uint16_t);
 typedef hci_driver_packet_t *(hci_h4_alloc_bredr_acl)(uint16_t);
-#endif /* UC_BT_CTRL_BR_EDR_IS_ENABLE */
+#endif // #if CONFIG_BT_CTRL_BREDR_ENABLE
 struct hci_h4_allocators {
     hci_h4_alloc_cmd *cmd;
-#if UC_BT_CTRL_BLE_IS_ENABLE
+#if CONFIG_BT_CTRL_BLE_ENABLE
     hci_h4_alloc_acl *acl;
-#endif /* UC_BT_CTRL_BLE_IS_ENABLE */
+#endif // #if CONFIG_BT_CTRL_BLE_ENABLE
     hci_h4_alloc_evt *evt;
-#if UC_BT_CTRL_BLE_IS_ENABLE
+#if CONFIG_BT_CTRL_BLE_ENABLE
     hci_h4_alloc_iso *iso;
-#endif /* UC_BT_CTRL_BLE_IS_ENABLE */
-#if UC_BT_CTRL_BR_EDR_IS_ENABLE
+#endif // #if CONFIG_BT_CTRL_BLE_ENABLE
+#if CONFIG_BT_CTRL_BREDR_ENABLE
     hci_h4_alloc_sync *sync;
     hci_h4_alloc_bredr_acl *bredr_acl;
-#endif /* UC_BT_CTRL_BR_EDR_IS_ENABLE */
+#endif // #if CONFIG_BT_CTRL_BREDR_ENABLE
 };
 
 extern const struct hci_h4_allocators hci_h4_allocs_from_ll;
@@ -65,29 +65,29 @@ extern const struct hci_h4_allocators hci_h4_allocs_from_hs;
 
 typedef void (hci_h4_free_cmd)(void * ptr);
 typedef void (hci_h4_free_evt)(void * ptr);
-#if UC_BT_CTRL_BLE_IS_ENABLE
+#if CONFIG_BT_CTRL_BLE_ENABLE
 typedef int  (hci_h4_free_acl)(struct ble_mbuf *om);
 typedef void  (hci_h4_free_iso)(void *ptr);
 typedef void (hci_h4_free_le_evt)(uint8_t *buf);
-#endif /* UC_BT_CTRL_BLE_IS_ENABLE */
-#if UC_BT_CTRL_BR_EDR_IS_ENABLE
+#endif // #if CONFIG_BT_CTRL_BLE_ENABLE
+#if CONFIG_BT_CTRL_BREDR_ENABLE
 typedef void (hci_h4_free_sync)(void *ptr);
 typedef void (hci_h4_free_bredr_acl)(void *ptr);
-#endif /* UC_BT_CTRL_BR_EDR_IS_ENABLE */
+#endif // CONFIG_BT_CTRL_BREDR_ENABLE
 struct hci_h4_frees {
     hci_h4_free_cmd *cmd;
-#if UC_BT_CTRL_BLE_IS_ENABLE
+#if CONFIG_BT_CTRL_BLE_ENABLE
     hci_h4_free_acl *acl;
-#endif /* UC_BT_CTRL_BLE_IS_ENABLE */
+#endif // CONFIG_BT_CTRL_BLE_ENABLE
     hci_h4_free_evt *evt;
-#if UC_BT_CTRL_BLE_IS_ENABLE
+#if CONFIG_BT_CTRL_BLE_ENABLE
     hci_h4_free_iso *iso;
     hci_h4_free_le_evt *le_evt;
-#endif /* UC_BT_CTRL_BLE_IS_ENABLE */
-#if UC_BT_CTRL_BR_EDR_IS_ENABLE
+#endif // CONFIG_BT_CTRL_BLE_ENABLE
+#if CONFIG_BT_CTRL_BREDR_ENABLE
     hci_h4_free_sync *sync;
     hci_h4_free_bredr_acl *bredr_acl;
-#endif /* UC_BT_CTRL_BR_EDR_IS_ENABLE */
+#endif // CONFIG_BT_CTRL_BREDR_ENABLE
 };
 
 typedef int (hci_h4_frame_cb)(uint8_t pkt_type, void *data, int len, uint8_t data_source);
@@ -96,6 +96,7 @@ struct hci_h4_sm {
     uint8_t state;
     uint8_t pkt_type;
     uint8_t min_len;
+    uint8_t reset_match_idx;
     uint16_t len;
     uint16_t exp_len;
     uint8_t hdr[4];
@@ -115,6 +116,17 @@ void hci_h4_sm_init(struct hci_h4_sm *h4sm,
                     const struct hci_h4_frees *frees,
                     hci_h4_frame_cb *frame_cb);
 
+/**
+ * @brief Feed received H4 data into the parser state machine.
+ *
+ * @return  Number of bytes of `buf` that have been parsed, which may be less
+ *          than `len` (0 included) when a buffer allocation failed. The
+ *          unparsed data has to be submitted again, the allocation is retried
+ *          on the next call.
+ *          A negative value means the stream cannot be parsed anymore and the
+ *          current packet has been dropped, the caller should report a sync
+ *          loss.
+ */
 int hci_h4_sm_rx(struct hci_h4_sm *h4sm, const uint8_t *buf, uint16_t len);
 
 #endif /* _HCI_H4_H_ */

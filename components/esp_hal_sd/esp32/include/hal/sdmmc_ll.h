@@ -88,6 +88,7 @@ extern "C" {
 #define SDMMC_LL_HOST_CTLR_NUMS                       1U
 
 #define SDMMC_LL_DEFAULT_DIV                          2
+#define SDMMC_LL_DMA_BURST_SIZE_DEFAULT               1
 
 typedef enum {
     SDMMC_LL_DELAY_PHASE_0,
@@ -201,11 +202,13 @@ static inline void sdmmc_ll_mem_set_low_power_mode(sdmmc_dev_t *dev, sdmmc_ll_me
  * @brief Set SDMMC pad pin dedicated ctrl
  *
  * @param dev Peripheral instance address
+ * @param slot Slot index
  * @param enable True to enable, False to disable
  */
-static inline void sdmmc_ll_pad_set_pin_dedicated_ctrl(sdmmc_dev_t *dev, bool enable)
+static inline void sdmmc_ll_pad_set_pin_dedicated_ctrl(sdmmc_dev_t *dev, uint32_t slot, bool enable)
 {
     (void)dev;
+    (void)slot;
     (void)enable;
 }
 
@@ -430,6 +433,37 @@ static inline void sdmmc_ll_reset_fifo(sdmmc_dev_t *hw)
 static inline bool sdmmc_ll_is_fifo_reset_done(sdmmc_dev_t *hw)
 {
     return hw->ctrl.fifo_reset == 0;
+}
+
+/**
+ * @brief Reset controller, FIFO, and DMA simultaneously
+ *
+ * @note Self clear after reset done, needs wait done
+ *
+ * @param hw    hardware instance address
+ */
+static inline void sdmmc_ll_reset_all(sdmmc_dev_t *hw)
+{
+    typeof(hw->ctrl) ctrl;
+    ctrl.val = hw->ctrl.val;
+    ctrl.controller_reset = 1;
+    ctrl.fifo_reset = 1;
+    ctrl.dma_reset = 1;
+    hw->ctrl.val = ctrl.val;
+}
+
+/**
+ * @brief Get if controller, FIFO, and DMA resets are all done
+ *
+ * @param hw    hardware instance address
+ *
+ * @return true: done; false: not done
+ */
+static inline bool sdmmc_ll_is_all_reset_done(sdmmc_dev_t *hw)
+{
+    typeof(hw->ctrl) ctrl;
+    ctrl.val = hw->ctrl.val;
+    return (ctrl.controller_reset == 0) && (ctrl.fifo_reset == 0) && (ctrl.dma_reset == 0);
 }
 
 /*---------------------------------------------------------------
@@ -666,6 +700,79 @@ static inline bool sdmmc_ll_is_card_data_busy(sdmmc_dev_t *hw)
     return hw->status.data_busy == 1;
 }
 
+/**
+ * @brief Check if the data transmit/receive state machine is busy
+ *
+ * @param hw    hardware instance address
+ *
+ * @return true: busy; false: idle
+ */
+static inline bool sdmmc_ll_is_data_fsm_busy(sdmmc_dev_t *hw)
+{
+    return hw->status.data_fsm_busy == 1;
+}
+
+/**
+ * @brief Check if a DMA request to the host is active
+ *
+ * @param hw    hardware instance address
+ *
+ * @return true: DMA request active; false: no DMA request pending
+ */
+static inline bool sdmmc_ll_is_dma_req_active(sdmmc_dev_t *hw)
+{
+    return hw->status.dma_req != 0;
+}
+
+/**
+ * @brief Get the number of filled 32-bit words in the FIFO
+ *
+ * @param hw    hardware instance address
+ *
+ * @return filled FIFO word count
+ */
+static inline uint32_t sdmmc_ll_get_fifo_count(sdmmc_dev_t *hw)
+{
+    return hw->status.fifo_count;
+}
+
+/**
+ * @brief Get the number of bytes transferred between the CIU and card
+ *
+ * @param hw    hardware instance address
+ *
+ * @return transferred card byte count
+ */
+static inline uint32_t sdmmc_ll_get_card_byte_count(sdmmc_dev_t *hw)
+{
+    return hw->tcbcnt;
+}
+
+/**
+ * @brief Get the internal DMAC state machine value
+ *
+ * @param hw    hardware instance address
+ *
+ * @return IDMAC FSM state (0: idle)
+ */
+static inline uint32_t sdmmc_ll_get_idmac_fsm(sdmmc_dev_t *hw)
+{
+    return hw->idsts.fsm;
+}
+
+/**
+ * @brief Check if the internal DMAC state machine is idle or suspended
+ *
+ * @param hw    hardware instance address
+ *
+ * @return true: idle or suspended (no active bus transfer); false: active
+ */
+static inline bool sdmmc_ll_is_idmac_idle(sdmmc_dev_t *hw)
+{
+    uint32_t fsm = hw->idsts.fsm;
+    return (fsm == 0) || (fsm == 1);
+}
+
 /*---------------------------------------------------------------
                       DMA
 ---------------------------------------------------------------*/
@@ -688,6 +795,20 @@ static inline void sdmmc_ll_init_dma(sdmmc_dev_t *hw)
 }
 
 /**
+ * @brief Set the burst size of the internal DMA
+ *
+ * @param hw          hardware instance address
+ * @param burst_size  burst size in bytes, 1 to disable the data burst,
+ *                    otherwise a power of two between 4 and 256
+ */
+static inline void sdmmc_ll_set_dma_burst_size(sdmmc_dev_t *hw, size_t burst_size)
+{
+    HAL_ASSERT(burst_size == 1 ||
+               (burst_size >= 4 && burst_size <= 256 && (burst_size & (burst_size - 1)) == 0));
+    hw->fifoth.dw_dma_mts = (burst_size == 1) ? 0 : (__builtin_ctz(burst_size) - 1);
+}
+
+/**
  * @brief Enable DMA
  *
  * @param hw    hardware instance address
@@ -702,6 +823,30 @@ static inline void sdmmc_ll_enable_dma(sdmmc_dev_t *hw, bool en)
 }
 
 /**
+ * @brief Software-reset the internal DMAC
+ *
+ * @note Self-clears after reset completes; poll sdmmc_ll_is_idmac_reset_done().
+ *
+ * @param hw    hardware instance address
+ */
+static inline void sdmmc_ll_reset_idmac(sdmmc_dev_t *hw)
+{
+    hw->bmod.sw_reset = 1;
+}
+
+/**
+ * @brief Check if the internal DMAC software reset has completed
+ *
+ * @param hw    hardware instance address
+ *
+ * @return true: done; false: not done
+ */
+static inline bool sdmmc_ll_is_idmac_reset_done(sdmmc_dev_t *hw)
+{
+    return hw->bmod.sw_reset == 0;
+}
+
+/**
  * @brief Stop DMA
  *
  * @param hw    hardware instance address
@@ -712,6 +857,7 @@ static inline void sdmmc_ll_stop_dma(sdmmc_dev_t *hw)
     hw->ctrl.dma_reset = 1;     //here might be an issue as we don't wait the `dma_reset` to be self-cleared, check in next steps
     hw->bmod.fb = 0;
     hw->bmod.enable = 0;
+    hw->bmod.sw_reset = 1;        // reset is cleared by hardware on the next cycle
 }
 
 /*---------------------------------------------------------------
