@@ -221,6 +221,17 @@ blob_filters:
     - phy
     - pp
     - smartconfig
+  esp32c61:
+    - ble_app
+    - btbb
+    - coexist
+    - core
+    - espnow
+    - mesh
+    - net80211
+    - phy
+    - pp
+    - smartconfig
   esp32h2:
     - ble_app
     - btbb
