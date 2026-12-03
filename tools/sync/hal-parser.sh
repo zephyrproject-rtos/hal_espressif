@@ -104,6 +104,24 @@ get_blob_filters() {
     eval "echo \${BLOB_FILTER_${soc}}"
 }
 
+# Print why the ESP-IDF clone at $1 cannot serve as the reference for
+# components/: missing, or not at esp_idf_sha. Prints nothing if usable.
+espidf_clone_mismatch() {
+    local dir="$1"
+    local head
+
+    if [ ! -d "${dir}/.git" ]; then
+        echo "ESP-IDF not found at ${dir}"
+        return 0
+    fi
+    [ -n "${ESP_IDF_SHA}" ] || return 0
+
+    head=$(git -C "${dir}" rev-parse HEAD 2>/dev/null || true)
+    if [ "${head}" != "${ESP_IDF_SHA}" ]; then
+        echo "ESP-IDF clone is at ${head:-<unknown>}, but hal-config.yml esp_idf_sha is ${ESP_IDF_SHA}"
+    fi
+}
+
 update_esp_idf_sha() {
     local new_sha="$1"
     sed -i "s/^esp_idf_sha: .*/esp_idf_sha: ${new_sha}/" "${CONFIG_FILE}"

@@ -22,9 +22,12 @@ echo "Patches dir: $PATCHES_DIR"
 echo "ESP-IDF reference: $ESP_IDF_REF"
 echo ""
 
-if [ ! -d "$ESP_IDF_REF" ]; then
-    echo "ERROR: ESP-IDF reference not found at $ESP_IDF_REF"
-    echo "Run hal-sync.sh first to fetch ESP-IDF"
+# Patches are diffs against the revision components/ were synced from;
+# any other revision would bake upstream drift into them.
+ref_mismatch=$(espidf_clone_mismatch "$ESP_IDF_REF")
+if [ -n "$ref_mismatch" ]; then
+    echo "ERROR: $ref_mismatch"
+    echo "Run: $SCRIPT_DIR/hal-sync.sh --fetch-only"
     exit 1
 fi
 

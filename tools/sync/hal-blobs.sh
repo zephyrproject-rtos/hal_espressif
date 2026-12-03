@@ -93,15 +93,29 @@ main() {
                 echo "Usage: $0 [--dry-run]"
                 echo ""
                 echo "Update blob library references and regenerate module.yml."
-                echo "Requires ESP-IDF clone at .work/esp-idf/ (run hal-sync.sh first)."
+                echo "Requires ESP-IDF clone at .work/esp-idf/ at esp_idf_sha (hal-sync.sh --fetch-only)."
                 exit 0
                 ;;
             *) die "Unknown option: $1" ;;
         esac
     done
 
-    if [ ! -d "${ESPIDF_DIR}" ]; then
-        die "ESP-IDF not found at ${ESPIDF_DIR}. Run hal-sync.sh first."
+    # Blob revisions come from the ESP-IDF submodule SHAs, so the clone
+    # must exist and match esp_idf_sha (the revision components/ were
+    # synced from). Offer to fetch it; this never syncs components/.
+    local fetch_reason
+    fetch_reason=$(espidf_clone_mismatch "${ESPIDF_DIR}")
+
+    if [ -n "${fetch_reason}" ]; then
+        echo -e "${YELLOW}[warning]${NC} ${fetch_reason}"
+        local answer=""
+        if [ -t 0 ]; then
+            read -r -p "Fetch ESP-IDF at ${ESP_IDF_SHA} now? (components/ is not touched) [y/N] " answer
+        fi
+        case "${answer}" in
+            y|Y|yes|YES) "${SCRIPT_DIR}/hal-sync.sh" --fetch-only ;;
+            *) die "ESP-IDF clone not ready. Run: ${SCRIPT_DIR}/hal-sync.sh --fetch-only" ;;
+        esac
     fi
 
     echo "============================================================"

@@ -6,6 +6,7 @@
 #   ./hal-sync.sh                  # Full sync: fetch, copy, patch, update blobs
 #   ./hal-sync.sh --rev v5.4       # Sync from specific ESP-IDF tag/branch/commit
 #   ./hal-sync.sh --dry-run        # Preview what would change without modifying anything
+#   ./hal-sync.sh --fetch-only     # Only fetch ESP-IDF at esp_idf_sha (for hal-blobs.sh)
 #   ./hal-sync.sh --commit         # Commit: pristine sync, patches, blobs (up to 3 commits)
 #   ./hal-sync.sh --continue       # Continue after manual patch fix
 #   ./hal-sync.sh --patches-only   # Only apply patches (skip ESP-IDF fetch/copy)
@@ -22,6 +23,7 @@ parse_config
 ESP_IDF_URL="https://github.com/espressif/esp-idf.git"
 ESP_IDF_BRANCH="master"
 ESP_IDF_REV=""
+ASSUME_YES=false
 WORK_DIR="${SCRIPT_DIR}/.work"
 STATE_FILE="${WORK_DIR}/sync_state"
 
@@ -90,9 +92,66 @@ fetch_espidf() {
     ESP_IDF_SHA=$(git rev-parse --short HEAD)
     ESP_IDF_SHA_FULL=$(git rev-parse HEAD)
     log_info "ESP-IDF is at: ${ESP_IDF_SHA_FULL}"
+}
 
-    echo "${ESP_IDF_SHA_FULL}" > "${STATE_FILE}"
-    update_esp_idf_sha "${ESP_IDF_SHA_FULL}"
+# Fetch ESP-IDF at the revision pinned in hal-config.yml (esp_idf_sha).
+# Never touches components/ or hal-config.yml. Used to prepare the
+# clone for hal-blobs.sh without running a sync.
+fetch_espidf_pinned() {
+    [ -n "${ESP_IDF_SHA}" ] || die "esp_idf_sha not set in hal-config.yml"
+    log_info "Fetching ESP-IDF at pinned revision ${ESP_IDF_SHA}..."
+
+    mkdir -p "${WORK_DIR}"
+
+    if [ ! -d "${WORK_DIR}/esp-idf/.git" ]; then
+        log_info "Creating ESP-IDF clone..."
+        git init -q "${WORK_DIR}/esp-idf"
+        git -C "${WORK_DIR}/esp-idf" remote add -t "${ESP_IDF_BRANCH}" origin "${ESP_IDF_URL}"
+    fi
+
+    cd "${WORK_DIR}/esp-idf"
+    if ! git cat-file -e "${ESP_IDF_SHA}^{commit}" 2>/dev/null; then
+        git fetch --depth 1 origin "${ESP_IDF_SHA}"
+    fi
+    git checkout -q --detach "${ESP_IDF_SHA}"
+
+    echo "${ESP_IDF_SHA}" > "${STATE_FILE}"
+    log_info "ESP-IDF is at: $(git rev-parse HEAD)"
+    log_info "components/ and hal-config.yml left untouched"
+}
+
+# Guard before any operation that wipes and re-copies components/.
+# Refuses on uncommitted or untracked files in components/ (rm -rf
+# would destroy untracked ones), then asks for confirmation unless
+# --yes was given.
+confirm_full_sync() {
+    local ref="$1"
+
+    cd "${HAL_ESPRESSIF_DIR}"
+
+    local dirty
+    dirty=$(git status --porcelain --untracked-files=all -- components/)
+    if [ -n "${dirty}" ]; then
+        log_error "components/ has uncommitted or untracked files:"
+        echo "${dirty}" | head -20
+        [ "$(echo "${dirty}" | wc -l)" -le 20 ] || echo "  ..."
+        die "Commit, move or delete them first. A full sync runs 'rm -rf components'."
+    fi
+
+    log_warn "FULL SYNC: components/ will be deleted and re-copied from ESP-IDF ${ref}"
+    log_warn "hal-config.yml esp_idf_sha will be updated (now: ${ESP_IDF_SHA})"
+    log_notice "To only update blobs, run: ${SCRIPT_DIR}/hal-blobs.sh (it fetches ESP-IDF at esp_idf_sha if needed)"
+
+    if [ "${ASSUME_YES}" = true ]; then
+        return 0
+    fi
+    if [ ! -t 0 ]; then
+        die "Not a terminal; pass --yes to confirm a full sync"
+    fi
+
+    local answer
+    read -r -p "Type 'sync' to continue: " answer
+    [ "${answer}" = "sync" ] || die "Aborted"
 }
 
 check_new_hal_components() {
@@ -858,11 +917,18 @@ show_usage() {
     echo "  --commit            Commit pristine sync, patches, and blobs (up to 3 commits)"
     echo "  --continue          Apply renames after manual patch fix (patches already applied)"
     echo "  --dry-run           Preview what would change without modifying anything"
+    echo "  --fetch-only        Only fetch ESP-IDF at esp_idf_sha (for hal-blobs.sh);"
+    echo "                      components/ and hal-config.yml are not touched"
     echo "  --help              Show this help"
     echo "  --no-fetch          Full sync using existing ESP-IDF clone (skip fetch)"
     echo "  --patches-only      Only apply patches (skip ESP-IDF fetch/copy)"
     echo "  --report [REF]      Show report. With REF (e.g. HEAD~1), uses git rename detection"
     echo "  --rev REV           Use specific ESP-IDF revision (branch, tag, or commit SHA)"
+    echo "  --yes, -y           Skip the confirmation prompt of a full sync"
+    echo ""
+    echo "A full sync (no option, --rev or --no-fetch) deletes components/ and asks"
+    echo "for confirmation. It refuses to run if components/ has uncommitted or"
+    echo "untracked files."
     echo ""
     echo "Config:"
     echo "  hal-config.yml      Components, excludes, renames, blob filters"
@@ -883,8 +949,11 @@ commit_pristine() {
 
     local pristine_tree_file="${WORK_DIR}/pristine_tree"
 
+    # The file only exists between a full sync and its --commit. A stale
+    # one would be committed on top of HEAD, reverting everything since.
     if [ ! -f "${pristine_tree_file}" ]; then
-        die "Pristine tree not found. Run a full sync first."
+        log_info "No pending full sync, skipping pristine commit"
+        return 0
     fi
 
     local pristine_tree
@@ -894,6 +963,7 @@ commit_pristine() {
     head_tree=$(git rev-parse HEAD^{tree})
 
     if [ "${pristine_tree}" = "${head_tree}" ]; then
+        rm -f "${pristine_tree_file}"
         log_info "No pristine changes to commit"
         return 0
     fi
@@ -916,6 +986,7 @@ ESP-IDF commit: ${esp_idf_sha}"
     local pristine_commit
     pristine_commit=$(git commit-tree "${pristine_tree}" -p "${head_commit}" -m "${commit_msg}")
     git reset --soft "${pristine_commit}"
+    rm -f "${pristine_tree_file}"
     log_info "Pristine ESP-IDF sync committed: $(git rev-parse --short HEAD)"
 }
 
@@ -997,6 +1068,10 @@ main() {
                 ESP_IDF_REV="$2"
                 shift 2
                 ;;
+            --yes|-y)
+                ASSUME_YES=true
+                shift
+                ;;
             *)
                 args+=("$1")
                 shift
@@ -1031,10 +1106,15 @@ main() {
             show_usage
             exit 0
             ;;
+        --fetch-only)
+            [ -z "${ESP_IDF_REV}" ] || die "--fetch-only always uses esp_idf_sha from hal-config.yml; drop --rev"
+            fetch_espidf_pinned
+            ;;
         --no-fetch)
             if [ ! -d "${WORK_DIR}/esp-idf" ]; then
                 die "ESP-IDF not found at ${WORK_DIR}/esp-idf. Run sync first."
             fi
+            confirm_full_sync "$(git -C "${WORK_DIR}/esp-idf" rev-parse HEAD) (existing clone)"
             log_info "Using existing ESP-IDF clone (skipping fetch)..."
             cd "${WORK_DIR}/esp-idf"
             ESP_IDF_SHA_FULL=$(git rev-parse HEAD)
@@ -1059,7 +1139,10 @@ main() {
             generate_report "${2:-}"
             ;;
         "")
+            confirm_full_sync "${ESP_IDF_REV:-${ESP_IDF_BRANCH}}"
             fetch_espidf
+            echo "${ESP_IDF_SHA_FULL}" > "${STATE_FILE}"
+            update_esp_idf_sha "${ESP_IDF_SHA_FULL}"
             copy_components
             commit_pristine_sync
             apply_patches
