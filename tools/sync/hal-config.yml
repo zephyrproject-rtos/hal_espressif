@@ -177,6 +177,7 @@ blob_filters:
     - phy
     - pp
     - rtc
+    - smartconfig
   esp32c2:
     - ble_app
     - btbb
@@ -186,6 +187,7 @@ blob_filters:
     - net80211
     - phy
     - pp
+    - smartconfig
   esp32c3:
     - btbb
     - btdm_app
@@ -196,6 +198,7 @@ blob_filters:
     - net80211
     - phy
     - pp
+    - smartconfig
   esp32c5:
     - ble_app
     - btbb
@@ -206,6 +209,7 @@ blob_filters:
     - net80211
     - phy
     - pp
+    - smartconfig
   esp32c6:
     - ble_app
     - btbb
@@ -216,6 +220,7 @@ blob_filters:
     - net80211
     - phy
     - pp
+    - smartconfig
   esp32h2:
     - ble_app
     - btbb
@@ -229,6 +234,7 @@ blob_filters:
     - net80211
     - phy
     - pp
+    - smartconfig
   esp32s3:
     - btbb
     - btdm_app
@@ -239,6 +245,7 @@ blob_filters:
     - net80211
     - phy
     - pp
+    - smartconfig
   esp32s31:
     - ble_app
     - bredr_app
@@ -251,3 +258,4 @@ blob_filters:
     - net80211
     - phy
     - pp
+    - smartconfig
