@@ -36,10 +36,16 @@ Zephyr adaptation patches.
 | `--commit` | Commit pristine sync + adaptation patches (two commits) |
 | `--continue` | Apply renames after manual patch fix |
 | `--dry-run` | Preview what would change without modifying anything |
+| `--fetch-only` | Only fetch ESP-IDF at `esp_idf_sha` (for `hal-blobs.sh`); components/ untouched |
 | `--no-fetch` | Full sync using existing ESP-IDF clone |
 | `--patches-only` | Only apply patches and renames |
 | `--report [REF]` | Show sync report (with optional git ref for rename detection) |
 | `--rev REV` | Use specific ESP-IDF revision (branch, tag, or commit SHA) |
+| `--yes`, `-y` | Skip the full-sync confirmation prompt |
+
+A full sync (no option, `--rev` or `--no-fetch`) deletes `components/`.
+It refuses to run when `components/` has uncommitted or untracked files,
+and asks you to type `sync` to confirm (or pass `--yes`).
 
 ### Full Sync Workflow
 
@@ -69,7 +75,8 @@ If a patch fails, the script generates `.rej` files and stops:
 
 Regenerates patch files by comparing `components/` against the
 ESP-IDF reference in `.work/esp-idf/`. One patch per component,
-named `<component>.patch`.
+named `<component>.patch`. The reference must be at `esp_idf_sha`;
+otherwise it refuses to run (fix with `hal-sync.sh --fetch-only`).
 
 Handles renamed files/folders (from `hal-config.yml`) by diffing
 against the original ESP-IDF paths.
@@ -79,6 +86,13 @@ against the original ESP-IDF paths.
 Downloads blob binary libraries via HTTP, computes SHA256 hashes,
 and regenerates `zephyr/module.yml`. Reads blob filters from
 `hal-config.yml` to determine which libraries each SoC needs.
+
+Blob revisions are read from the ESP-IDF submodule SHAs, so the clone
+in `.work/esp-idf/` must be at `esp_idf_sha`. If it is missing or at a
+different revision, `hal-blobs.sh` offers to fetch it
+(`hal-sync.sh --fetch-only`); `components/` is never touched.
+Commit the result with `hal-sync.sh --commit`; without a pending full
+sync it only creates the blob commit.
 
 ## Configuration
 
