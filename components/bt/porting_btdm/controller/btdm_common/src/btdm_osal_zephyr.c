@@ -15,6 +15,7 @@
 #include "esp_attr.h"
 #include "esp_cpu.h"
 #include "esp_intr_alloc.h"
+#include "esp_bt_intr.h"
 #include "esp_mac.h"
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
@@ -790,22 +791,34 @@ void wr_btdm_osal_task_delete(btdm_osal_task_handle_t task_handle)
 
 /* BTDM OSAL interrupt */
 
+/*
+ * The controller picks its interrupt sources at run time, so they have no
+ * devicetree consumer. esp_bt_intr routes them to the CPU line reserved for
+ * the controller in the devicetree and dispatches them from one ISR. The
+ * controller's flags are not used: the line sets the priority.
+ */
 int wr_btdm_osal_intr_alloc(int src, int flags, btdm_osal_intr_fn *fn, void *arg,
 			    btdm_osal_intr_handle_t *intr_handle)
 {
-	int alloc_flags = ESP_INTR_FLAG_LEVEL3;
+	int rc;
 
-	if (flags == 0) {
-		alloc_flags |= ESP_INTR_FLAG_IRAM;
+	ARG_UNUSED(flags);
+
+	rc = esp_bt_intr_alloc(src, (intr_handler_t)fn, arg, (void **)intr_handle);
+	if (rc != 0) {
+		return rc;
 	}
 
-	return esp_intr_alloc(src, alloc_flags, (intr_handler_t)fn, arg,
-			      (intr_handle_t *)intr_handle);
+	esp_bt_intr_enable(*intr_handle);
+
+	return 0;
 }
 
 int wr_btdm_osal_intr_free(btdm_osal_intr_handle_t intr_handle)
 {
-	return esp_intr_free((intr_handle_t)intr_handle);
+	esp_bt_intr_free(intr_handle);
+
+	return 0;
 }
 
 /* BTDM OSAL memory */
