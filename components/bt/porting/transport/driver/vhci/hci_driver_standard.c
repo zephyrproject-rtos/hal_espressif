@@ -70,6 +70,25 @@ hci_driver_vhci_controller_tx(hci_driver_data_type_t data_type, uint8_t *data, u
     return rc;
 }
 
+#define HCI_DRIVER_VHCI_ACL_ALLOC_RETRIES 50
+#define HCI_DRIVER_VHCI_ACL_ALLOC_WAIT_MS 2
+
+static struct os_mbuf *
+hci_driver_vhci_acl_alloc(uint32_t length)
+{
+    struct os_mbuf *om = NULL;
+
+    for (int i = 0; i < HCI_DRIVER_VHCI_ACL_ALLOC_RETRIES; i++) {
+        om = os_msys_get_pkthdr(length, ESP_HCI_INTERNAL_ACL_MBUF_LEADINGSPCAE);
+        if ((om != NULL) || !k_can_yield()) {
+            break;
+        }
+        k_msleep(HCI_DRIVER_VHCI_ACL_ALLOC_WAIT_MS);
+    }
+
+    return om;
+}
+
 static int
 hci_driver_vhci_host_tx(hci_driver_data_type_t data_type, uint8_t *data, uint32_t length)
 {
@@ -78,13 +97,23 @@ hci_driver_vhci_host_tx(hci_driver_data_type_t data_type, uint8_t *data, uint32_
     struct os_mbuf *om;
 
     if (data_type == HCI_DRIVER_TYPE_ACL) {
-        om = os_msys_get_pkthdr(length, ESP_HCI_INTERNAL_ACL_MBUF_LEADINGSPCAE);
-        assert(om);
-        assert(os_mbuf_append(om, &data[1], length - 1) == 0);
+        om = hci_driver_vhci_acl_alloc(length);
+        if (om == NULL) {
+            printk("vhci: no mbuf for ACL data, %u bytes dropped\n", (unsigned int)length);
+            return -ENOMEM;
+        }
+        if (os_mbuf_append(om, &data[1], length - 1) != 0) {
+            os_mbuf_free_chain(om);
+            printk("vhci: ACL append failed, %u bytes dropped\n", (unsigned int)length);
+            return -ENOMEM;
+        }
         data = (uint8_t *)om;
     } else if (data_type == HCI_DRIVER_TYPE_CMD) {
         cmd = r_ble_hci_trans_buf_alloc(ESP_HCI_INTERNAL_BUF_CMD);
-        assert(cmd);
+        if (cmd == NULL) {
+            printk("vhci: no buffer for HCI command, dropped\n");
+            return -ENOMEM;
+        }
         memcpy(cmd, data + 1, length - 1);
         data = cmd;
     }
