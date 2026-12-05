@@ -289,7 +289,7 @@ esp_err_t spi_flash_chip_generic_read(esp_flash_t *chip, void *buffer, uint32_t 
     err = chip->chip_drv->config_host_io_mode(chip, config_io_flags);
 
     if (err == ESP_ERR_NOT_SUPPORTED) {
-        ESP_LOGE(TAG, "configure host io mode failed - unsupported");
+        ESP_DRAM_LOGE(TAG, "configure host io mode failed - unsupported");
         return err;
     }
 
