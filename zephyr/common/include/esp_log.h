@@ -12,6 +12,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/printk.h>
 #include <esp_rom_sys.h>
+#include <esp_attr.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -130,32 +131,39 @@ static inline void esp_log_level_set(const char *tag, esp_log_level_t level)
 #endif
 
 /* DRAM logging - esp_rom_printf, gated by ESP_HAL_EARLY_LOG_LEVEL */
+#define ESP_DRAM_LOG_PRINT(tag, prefix, fmt, ...)              \
+    do {                                                       \
+        static const DRAM_ATTR char _fmt[] = prefix fmt "\n"; \
+        (void)(tag);                                           \
+        esp_rom_printf(_fmt, ##__VA_ARGS__);                   \
+    } while (0)
+
 #if ESP_HAL_EARLY_LOG_LEVEL >= 1
-#define ESP_DRAM_LOGE(tag, fmt, ...) esp_rom_printf("E: " fmt "\n", ##__VA_ARGS__)
+#define ESP_DRAM_LOGE(tag, fmt, ...) ESP_DRAM_LOG_PRINT(tag, "E: ", fmt, ##__VA_ARGS__)
 #else
 #define ESP_DRAM_LOGE(tag, fmt, ...) _ESP_LOG_NOOP(tag, fmt, ##__VA_ARGS__)
 #endif
 
 #if ESP_HAL_EARLY_LOG_LEVEL >= 2
-#define ESP_DRAM_LOGW(tag, fmt, ...) esp_rom_printf("W: " fmt "\n", ##__VA_ARGS__)
+#define ESP_DRAM_LOGW(tag, fmt, ...) ESP_DRAM_LOG_PRINT(tag, "W: ", fmt, ##__VA_ARGS__)
 #else
 #define ESP_DRAM_LOGW(tag, fmt, ...) _ESP_LOG_NOOP(tag, fmt, ##__VA_ARGS__)
 #endif
 
 #if ESP_HAL_EARLY_LOG_LEVEL >= 3
-#define ESP_DRAM_LOGI(tag, fmt, ...) esp_rom_printf("I: " fmt "\n", ##__VA_ARGS__)
+#define ESP_DRAM_LOGI(tag, fmt, ...) ESP_DRAM_LOG_PRINT(tag, "I: ", fmt, ##__VA_ARGS__)
 #else
 #define ESP_DRAM_LOGI(tag, fmt, ...) _ESP_LOG_NOOP(tag, fmt, ##__VA_ARGS__)
 #endif
 
 #if ESP_HAL_EARLY_LOG_LEVEL >= 4
-#define ESP_DRAM_LOGD(tag, fmt, ...) esp_rom_printf("D: " fmt "\n", ##__VA_ARGS__)
+#define ESP_DRAM_LOGD(tag, fmt, ...) ESP_DRAM_LOG_PRINT(tag, "D: ", fmt, ##__VA_ARGS__)
 #else
 #define ESP_DRAM_LOGD(tag, fmt, ...) _ESP_LOG_NOOP(tag, fmt, ##__VA_ARGS__)
 #endif
 
 #if ESP_HAL_EARLY_LOG_LEVEL >= 5
-#define ESP_DRAM_LOGV(tag, fmt, ...) esp_rom_printf("V: " fmt "\n", ##__VA_ARGS__)
+#define ESP_DRAM_LOGV(tag, fmt, ...) ESP_DRAM_LOG_PRINT(tag, "V: ", fmt, ##__VA_ARGS__)
 #else
 #define ESP_DRAM_LOGV(tag, fmt, ...) _ESP_LOG_NOOP(tag, fmt, ##__VA_ARGS__)
 #endif
