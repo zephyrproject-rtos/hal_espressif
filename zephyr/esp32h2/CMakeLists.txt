@@ -516,7 +516,7 @@ if(CONFIG_SOC_SERIES_ESP32H2)
   endif()
 
   ## IEEE 802.15.4 definitions
-  if (CONFIG_IEEE802154)
+  if (CONFIG_IEEE802154_ESP32)
     zephyr_include_directories(
       ../../components/bt/porting/include
       ../../components/bt/porting/npl/zephyr/include
@@ -546,7 +546,7 @@ if(CONFIG_SOC_SERIES_ESP32H2)
   endif()
 
   ## BT definitions
-  if (CONFIG_BT)
+  if (CONFIG_BT_ESP32)
 
     zephyr_include_directories(
       ../../components/bt/porting/include
@@ -581,7 +581,7 @@ if(CONFIG_SOC_SERIES_ESP32H2)
   endif()
 
   ## shared BT/IEEE802154 resources
-  if (CONFIG_BT OR CONFIG_IEEE802154)
+  if (CONFIG_BT_ESP32 OR CONFIG_IEEE802154_ESP32)
     zephyr_compile_definitions(CONFIG_ESP_COEX_ENABLED)
 
     zephyr_sources(
@@ -592,7 +592,7 @@ if(CONFIG_SOC_SERIES_ESP32H2)
       ../../components/esp_coex/${CONFIG_SOC_SERIES}/esp_coex_adapter.c
       )
 
-    if (CONFIG_IEEE802154)
+    if (CONFIG_IEEE802154_ESP32)
       zephyr_compile_definitions(CONFIG_IEEE802154_ENABLED)
       zephyr_compile_definitions(CONFIG_IEEE802154_RX_BUFFER_SIZE=${CONFIG_IEEE802154_ESP32_RX_BUFFER_SIZE})
       zephyr_compile_definitions(CONFIG_IEEE802154_CCA_MODE=${CONFIG_IEEE802154_ESP32_CCA_MODE})

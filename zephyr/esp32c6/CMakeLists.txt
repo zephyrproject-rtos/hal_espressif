@@ -576,7 +576,7 @@ if(CONFIG_SOC_SERIES_ESP32C6)
   endif()
 
   ## shared WIFI/BT/IEEE802154 resources
-  if (CONFIG_BT OR CONFIG_WIFI_ESP32 OR CONFIG_IEEE802154)
+  if (CONFIG_BT_ESP32 OR CONFIG_WIFI_ESP32 OR CONFIG_IEEE802154_ESP32)
     zephyr_compile_definitions(CONFIG_ESP_COEX_ENABLED)
 
     zephyr_sources(
@@ -611,7 +611,7 @@ if(CONFIG_SOC_SERIES_ESP32C6)
   endif()
 
   ## BT definitions
-  if (CONFIG_BT)
+  if (CONFIG_BT_ESP32)
 
     zephyr_include_directories(
       ../../components/bt/porting/include
@@ -925,7 +925,7 @@ if(CONFIG_SOC_SERIES_ESP32C6)
   endif()
 
   ## IEEE 802.15.4 definitions
-  if (CONFIG_IEEE802154)
+  if (CONFIG_IEEE802154_ESP32)
     zephyr_include_directories(
       ../../components/bt/porting/include
       ../../components/bt/porting/npl/zephyr/include
