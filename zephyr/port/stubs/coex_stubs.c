@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "private/esp_coexist_internal.h"
 #include "esp_rom_sys.h"
+#include "esp_coex_i154.h"
 
 /* Store registered callbacks */
 static int (*s_coex_start_cb)(void) = NULL;
@@ -586,3 +587,17 @@ esp_err_t esp_coex_configure_iso_end_wifi_cb(bool is_reg, void *funcs)
     return ESP_OK;
 }
 #endif
+
+void esp_coex_ieee802154_txrx_pti_set(ieee802154_coex_event_t event)
+{
+    (void)event;
+}
+
+void esp_coex_ieee802154_ack_pti_set(ieee802154_coex_event_t event)
+{
+    (void)event;
+}
+
+void esp_coex_ieee802154_coex_break_notify(void)
+{
+}
