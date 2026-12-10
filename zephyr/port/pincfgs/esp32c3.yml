@@ -69,6 +69,22 @@ spim2:
   csel5:
     sigo: fspics5_out
     gpio: [[0, 21]]
+  io0:
+    sigi: fspid_in
+    sigo: fspid_out
+    gpio: [[0, 21]]
+  io1:
+    sigi: fspiq_in
+    sigo: fspiq_out
+    gpio: [[0, 21]]
+  hd:
+    sigi: fspihd_in
+    sigo: fspihd_out
+    gpio: [[0, 21]]
+  wp:
+    sigi: fspiwp_in
+    sigo: fspiwp_out
+    gpio: [[0, 21]]
 
 spis2:
   miso:

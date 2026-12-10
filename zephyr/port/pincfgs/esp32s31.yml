@@ -78,6 +78,53 @@ spim2:
   csel:
     sigo: fspics0_out
     gpio: [[0, 28], [30, 40], [42, 61]]
+  csel1:
+    sigo: fspics1_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  csel2:
+    sigo: fspics2_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  csel3:
+    sigo: fspics3_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  csel4:
+    sigo: fspics4_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  csel5:
+    sigo: fspics5_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  io0:
+    sigi: fspid_in
+    sigo: fspid_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  io1:
+    sigi: fspiq_in
+    sigo: fspiq_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  hd:
+    sigi: fspihd_in
+    sigo: fspihd_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  wp:
+    sigi: fspiwp_in
+    sigo: fspiwp_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  io4:
+    sigi: fspiio4_in
+    sigo: fspiio4_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  io5:
+    sigi: fspiio5_in
+    sigo: fspiio5_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  io6:
+    sigi: fspiio6_in
+    sigo: fspiio6_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  io7:
+    sigi: fspiio7_in
+    sigo: fspiio7_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
 
 spim3:
   miso:
@@ -91,6 +138,28 @@ spim3:
     gpio: [[0, 28], [30, 40], [42, 61]]
   csel:
     sigo: spi3_cs_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  csel1:
+    sigo: spi3_cs1_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  csel2:
+    sigo: spi3_cs2_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  io0:
+    sigi: spi3_d_in
+    sigo: spi3_d_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  io1:
+    sigi: spi3_q_in
+    sigo: spi3_qo_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  hd:
+    sigi: spi3_hold_in
+    sigo: spi3_hold_out
+    gpio: [[0, 28], [30, 40], [42, 61]]
+  wp:
+    sigi: spi3_wp_in
+    sigo: spi3_wp_out
     gpio: [[0, 28], [30, 40], [42, 61]]
 
 spis2:
