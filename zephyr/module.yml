@@ -10,6 +10,7 @@ build:
     dts_root: .
 blobs:
   - path: lib/esp32c5/libble_app.a
+    socs: [esp32c5]
     sha256: 9989524682991637d7817b7993dfd909c6e7d740845e1e355268a808319e53bc
     type: lib
     version: '1.0'
@@ -18,6 +19,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32c5-bt-lib
   - path: lib/esp32c6/libble_app.a
+    socs: [esp32c6]
     sha256: 31f5e69a98a5893abbbb21434d6685d886688642bfdcc9d1ddce687be7558d6f
     type: lib
     version: '1.0'
@@ -26,6 +28,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32c6-bt-lib
   - path: lib/esp32c61/libble_app.a
+    socs: [esp32c61]
     sha256: ca193f51e532ac6746da947fe2959dd3552706af63bf1a16d826e0b591f4ca09
     type: lib
     version: '1.0'
@@ -34,6 +37,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32c6-bt-lib
   - path: lib/esp32c2/libble_app.a
+    socs: [esp32c2]
     sha256: dad17b0b3f005aa9bc23daba202fa5f83e1502e247d019cfcff9427a845218cd
     type: lib
     version: '1.0'
@@ -42,6 +46,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32c2-bt-lib
   - path: lib/esp32h2/libble_app.a
+    socs: [esp32h2]
     sha256: 13e22a5b880e24b58434e983e95996a0c7ad15820c61ebf5d6b6442ca8629b18
     type: lib
     version: '1.0'
@@ -50,6 +55,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32h2-bt-lib
   - path: lib/esp32s31/libble_app.a
+    socs: [esp32s31]
     sha256: 34b2c4b8cc6a354c836b77f0a1eb61871a89479a5cbc65f2d32848d9b227b633
     type: lib
     version: '1.0'
@@ -58,6 +64,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32s31-bt-lib
   - path: lib/esp32s31/libbredr_app.a
+    socs: [esp32s31]
     sha256: 362d2750de2e812c1f5ed2bb788ec4c10bcde176aeaa10664c41819c3e0005f8
     type: lib
     version: '1.0'
@@ -66,6 +73,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32s31-bt-lib
   - path: lib/esp32s31/libbtdm_common.a
+    socs: [esp32s31]
     sha256: 37131a88c7fb3724142279ae0b97cb0953d9e3cd03095f9645b438e006f11fa6
     type: lib
     version: '1.0'
@@ -74,6 +82,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32s31-bt-lib
   - path: lib/esp32c3/libbtdm_app.a
+    socs: [esp32c3]
     sha256: 2c503e2f86294f7284cec7c879abb2ad3d3c76252b27d85d682cb643880f08e7
     type: lib
     version: '1.0'
@@ -82,6 +91,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32c3-bt-lib
   - path: lib/esp32s3/libbtdm_app.a
+    socs: [esp32s3]
     sha256: 513488f088f7806c5a815580fd00e189265962a8824091b1e60618b7f345d0c1
     type: lib
     version: '1.0'
@@ -90,6 +100,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32c3-bt-lib
   - path: lib/esp32/libbtdm_app.a
+    socs: [esp32]
     sha256: 358bf5e5681bc13b7699d04caf86cdc6d7da44de621c57f07010b3cd3cdfb2fd
     type: lib
     version: '1.0'
@@ -98,6 +109,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-bt-lib
   - path: lib/esp32/libcore.a
+    socs: [esp32]
     sha256: 1e00faf71a617253a76e38156950afa37194f4b9646690d0774189addcf73fb2
     type: lib
     version: '1.0'
@@ -106,6 +118,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32/libespnow.a
+    socs: [esp32]
     sha256: f93c55204b7a59b690fcd89a2b48891b871af5ce2f7d6126127a65237f864908
     type: lib
     version: '1.0'
@@ -114,6 +127,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32/libmesh.a
+    socs: [esp32]
     sha256: 4cbf8d4975e6b50cece8669bd13f80edf10f6c4910b1a42352a005f917e7b7f2
     type: lib
     version: '1.0'
@@ -122,6 +136,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32/libnet80211.a
+    socs: [esp32]
     sha256: 69cd358321afc3914fc73d6dedfe51f115b48a819d0b5376947415a26f1fa3e3
     type: lib
     version: '1.0'
@@ -130,6 +145,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32/libpp.a
+    socs: [esp32]
     sha256: 720b3128490f1010ee1d3bde7933fbd1deb29aacf1616eb5ac3cae3127b69c5d
     type: lib
     version: '1.0'
@@ -138,6 +154,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32/libsmartconfig.a
+    socs: [esp32]
     sha256: 1967bc60a9e908592c5208b19ccce20bcfccf7c3876e38c41763d162a6776656
     type: lib
     version: '1.0'
@@ -146,6 +163,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c2/libcore.a
+    socs: [esp32c2]
     sha256: 2158e05cf4aec990c3fd0b54a25eb6d787fcfb3b6d0455ffd4e64b29555ad728
     type: lib
     version: '1.0'
@@ -154,6 +172,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c2/libespnow.a
+    socs: [esp32c2]
     sha256: 49b911afe690c64e76c342c14fd46330d196641cf0c28419592575cf442a579d
     type: lib
     version: '1.0'
@@ -162,6 +181,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c2/libnet80211.a
+    socs: [esp32c2]
     sha256: 1215b132f1fecaf33249329e052a8e8d589d25a2535099ff277b9309a38aae63
     type: lib
     version: '1.0'
@@ -170,6 +190,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c2/libpp.a
+    socs: [esp32c2]
     sha256: 8cb663835597a975e5c523298beede0998f177bba6b463c91e94632c33c73184
     type: lib
     version: '1.0'
@@ -178,6 +199,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c2/libsmartconfig.a
+    socs: [esp32c2]
     sha256: a2e21df97ad652f48d3acff3daf88da387565edf13720e7e5b957d89c37a1e41
     type: lib
     version: '1.0'
@@ -186,6 +208,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c3/libcore.a
+    socs: [esp32c3]
     sha256: 2ab7647a83e8f55f4754b1c76aaaf1a3013036a34d4e0a81c2c256813b3f442e
     type: lib
     version: '1.0'
@@ -194,6 +217,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c3/libespnow.a
+    socs: [esp32c3]
     sha256: 4e5fbc288a3a48a4e6d8e6fd6e9081508ba9eaf319e4fc2f3f0cc266ece41e48
     type: lib
     version: '1.0'
@@ -202,6 +226,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c3/libmesh.a
+    socs: [esp32c3]
     sha256: 634c929e68b0a74dec8787fcf371a71a9716710565ce38d4d6e4805116be115d
     type: lib
     version: '1.0'
@@ -210,6 +235,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c3/libnet80211.a
+    socs: [esp32c3]
     sha256: d7ad3c16fc298738aa534d55bc323e195fea482f0cff0f4c87e4e3fd8d18bdc7
     type: lib
     version: '1.0'
@@ -218,6 +244,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c3/libpp.a
+    socs: [esp32c3]
     sha256: 33c6dbd3d349594c0adb6e981bb73f6e7f6e79b5d954f52f8d34412b2905964f
     type: lib
     version: '1.0'
@@ -226,6 +253,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c3/libsmartconfig.a
+    socs: [esp32c3]
     sha256: bd9d3d78f13942b6ebd14690ac77bff04f6ecc2b456338f7eb3252cb4af9d859
     type: lib
     version: '1.0'
@@ -234,6 +262,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c5/libcore.a
+    socs: [esp32c5]
     sha256: 2158e05cf4aec990c3fd0b54a25eb6d787fcfb3b6d0455ffd4e64b29555ad728
     type: lib
     version: '1.0'
@@ -242,6 +271,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c5/libespnow.a
+    socs: [esp32c5]
     sha256: 3f684d66a09331886bdf1adb5989b2db77006d91bc267e9555799ad8ba67d183
     type: lib
     version: '1.0'
@@ -250,6 +280,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c5/libmesh.a
+    socs: [esp32c5]
     sha256: 185114e28e6564e8e6fac248b56acce53cc13c565162fc672219fc0b441498c9
     type: lib
     version: '1.0'
@@ -258,6 +289,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c5/libnet80211.a
+    socs: [esp32c5]
     sha256: e8b332c567679fca65b5b62b731e49446fb7dc7de59f448c3568ce635cfa3cba
     type: lib
     version: '1.0'
@@ -266,6 +298,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c5/libpp.a
+    socs: [esp32c5]
     sha256: f5df7ba999e6b66219d595355d0aa2df6d2eca8fc0f1659fb1638f782f2f3950
     type: lib
     version: '1.0'
@@ -274,6 +307,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c5/libsmartconfig.a
+    socs: [esp32c5]
     sha256: ec8c94ab22b124ed6aeeec483152e7f18c797ec9e1eca54257a8ba56c4f0d47c
     type: lib
     version: '1.0'
@@ -282,6 +316,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c6/libcore.a
+    socs: [esp32c6]
     sha256: 2ab7647a83e8f55f4754b1c76aaaf1a3013036a34d4e0a81c2c256813b3f442e
     type: lib
     version: '1.0'
@@ -290,6 +325,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c6/libespnow.a
+    socs: [esp32c6]
     sha256: 3ef74c2c213d21c19f8c9a37ecc797d0a2a22189fc43d2c045b7f18a8801d40c
     type: lib
     version: '1.0'
@@ -298,6 +334,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c6/libmesh.a
+    socs: [esp32c6]
     sha256: 259f4272862c880e3ca7861b36480ef188a62fed058d70df7b3fea6ec5f0a7b9
     type: lib
     version: '1.0'
@@ -306,6 +343,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c6/libnet80211.a
+    socs: [esp32c6]
     sha256: 068f4e3755161867be568167755131e1e78fd64bf5958417f81105685a407650
     type: lib
     version: '1.0'
@@ -314,6 +352,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c6/libpp.a
+    socs: [esp32c6]
     sha256: 31c1170531f6cace5c3045149bacbb391e9331525d882996e1055eb950c5b65a
     type: lib
     version: '1.0'
@@ -322,6 +361,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c6/libsmartconfig.a
+    socs: [esp32c6]
     sha256: 535b8f8be6045822b55f7f44d69821a335a5cd9b50c05a353301bd56b1aa7f0e
     type: lib
     version: '1.0'
@@ -330,6 +370,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c61/libcore.a
+    socs: [esp32c61]
     sha256: 2158e05cf4aec990c3fd0b54a25eb6d787fcfb3b6d0455ffd4e64b29555ad728
     type: lib
     version: '1.0'
@@ -338,6 +379,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c61/libespnow.a
+    socs: [esp32c61]
     sha256: 3ef74c2c213d21c19f8c9a37ecc797d0a2a22189fc43d2c045b7f18a8801d40c
     type: lib
     version: '1.0'
@@ -346,6 +388,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c61/libmesh.a
+    socs: [esp32c61]
     sha256: 259f4272862c880e3ca7861b36480ef188a62fed058d70df7b3fea6ec5f0a7b9
     type: lib
     version: '1.0'
@@ -354,6 +397,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c61/libnet80211.a
+    socs: [esp32c61]
     sha256: 482487c6560528c63daad74ed4b007047d5ba706e467146516aad136412d4be5
     type: lib
     version: '1.0'
@@ -362,6 +406,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c61/libpp.a
+    socs: [esp32c61]
     sha256: 72df286383f5b32c9be07fe25a9738cdbf4b093ec1d9cd25eade5e8ad394cdf4
     type: lib
     version: '1.0'
@@ -370,6 +415,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32c61/libsmartconfig.a
+    socs: [esp32c61]
     sha256: 760f9e9ef975d1098aaff234d180b90b9d6556035a0400ebda4cd94d1b84f357
     type: lib
     version: '1.0'
@@ -378,6 +424,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s2/libcore.a
+    socs: [esp32s2]
     sha256: 67a186e362840a93336a099f138f50b66519339cc10ea840f90255372b0b94f6
     type: lib
     version: '1.0'
@@ -386,6 +433,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s2/libespnow.a
+    socs: [esp32s2]
     sha256: 97798cea0ea6568642c016d5e6fd7bf742a9d8cab835b36443178d5f4bd5764f
     type: lib
     version: '1.0'
@@ -394,6 +442,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s2/libmesh.a
+    socs: [esp32s2]
     sha256: 83f9fb5432fb1f62f732a771f13974ec2a00a453ceaa0e2812880ec9da85d464
     type: lib
     version: '1.0'
@@ -402,6 +451,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s2/libnet80211.a
+    socs: [esp32s2]
     sha256: f59614194678bf4d23efde487ffd74c34325fbc32da3ac7faaa436d355682804
     type: lib
     version: '1.0'
@@ -410,6 +460,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s2/libpp.a
+    socs: [esp32s2]
     sha256: c4cf7c8ecee12aaafa6e3c7509e9d46e4579907ffdac42a117fd072ae89eeba2
     type: lib
     version: '1.0'
@@ -418,6 +469,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s2/libsmartconfig.a
+    socs: [esp32s2]
     sha256: b201f396d7b2c8ffdf6852346436de3f6ae86044863f253e457cf6d4644ddaee
     type: lib
     version: '1.0'
@@ -426,6 +478,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s3/libcore.a
+    socs: [esp32s3]
     sha256: 64e8ab87fbecc43fb07e6059f635fbeb8154f3f13accf56af4b1c3f47160cd70
     type: lib
     version: '1.0'
@@ -434,6 +487,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s3/libespnow.a
+    socs: [esp32s3]
     sha256: 5374e802eb92f110c0bc32897f2e2275bec9950250249f229ce5957c2ea112ab
     type: lib
     version: '1.0'
@@ -442,6 +496,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s3/libmesh.a
+    socs: [esp32s3]
     sha256: d71e16bfabcb69f0254ccd124f405c91c60a2868b9616f889fc67d8436dc6383
     type: lib
     version: '1.0'
@@ -450,6 +505,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s3/libnet80211.a
+    socs: [esp32s3]
     sha256: 0a9259152e71171399a9189f5995c3da27243e7d5dddf7b75403e88e0d0abf3d
     type: lib
     version: '1.0'
@@ -458,6 +514,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s3/libpp.a
+    socs: [esp32s3]
     sha256: 152d3b09e9ff3dc2bf6ec812ad31e65be19dfb77b384388f1a63450de4069a69
     type: lib
     version: '1.0'
@@ -466,6 +523,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s3/libsmartconfig.a
+    socs: [esp32s3]
     sha256: dd2efd76ce54f883ba3683a7da0b8456865683dfe0b1db08dbe51915dbeb256b
     type: lib
     version: '1.0'
@@ -474,6 +532,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s31/libcore.a
+    socs: [esp32s31]
     sha256: b3ad1ece6056b61853189d409591ecc9663f4207dca3abefaae1281ebb4c6882
     type: lib
     version: '1.0'
@@ -482,6 +541,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s31/libespnow.a
+    socs: [esp32s31]
     sha256: e9bc0d3fba6ee491fc725d6ac6a6bb00e77b4e3216b4b190575db0a84d8af20a
     type: lib
     version: '1.0'
@@ -490,6 +550,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s31/libmesh.a
+    socs: [esp32s31]
     sha256: cefe314da3b0ba3b75f7ea102df649a0392c86eff696aef987802972bbc12cab
     type: lib
     version: '1.0'
@@ -498,6 +559,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s31/libnet80211.a
+    socs: [esp32s31]
     sha256: a7cfb5d6e23f3085b9965c216451e8f762032c2cb2cfff2740eb46dbdd1f2beb
     type: lib
     version: '1.0'
@@ -506,6 +568,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s31/libpp.a
+    socs: [esp32s31]
     sha256: 352e12903cb3cc5cf4cba5b3a976f8d949fe0a2a9b5da426e0a107860bd50f69
     type: lib
     version: '1.0'
@@ -514,6 +577,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32s31/libsmartconfig.a
+    socs: [esp32s31]
     sha256: a90a14bfd995a64403dfc61d4aa8c8741743445e16b15c25945c7de3aa752f26
     type: lib
     version: '1.0'
@@ -522,6 +586,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp32-wifi-lib
   - path: lib/esp32/libphy.a
+    socs: [esp32]
     sha256: c2521071695734afa8f6f1ca3d3b604a1d08dd63fe52060449a11cfe8bac5740
     type: lib
     version: '1.0'
@@ -530,6 +595,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32/librtc.a
+    socs: [esp32]
     sha256: e3411aeeb48d1da8acd304808290196baa0d6a2397db1a0c7741abee85dade61
     type: lib
     version: '1.0'
@@ -538,6 +604,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32c2/libbtbb.a
+    socs: [esp32c2]
     sha256: fb9c63f5bc690bdf956fbb1d26d38a4e282c5007414b8dc93e1cbc5f7ce5127d
     type: lib
     version: '1.0'
@@ -546,6 +613,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32c2/libphy.a
+    socs: [esp32c2]
     sha256: 63d8b006d169c19667f6e50f16a0dbdaae2dc58928a9a146300ad292423b395f
     type: lib
     version: '1.0'
@@ -554,6 +622,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32c3/libbtbb.a
+    socs: [esp32c3]
     sha256: 35cc741979cd054b23e6c41addea9d9e2e207e9ea99fcf225652a96ecc35c15c
     type: lib
     version: '1.0'
@@ -562,6 +631,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32c3/libphy.a
+    socs: [esp32c3]
     sha256: 65d3591af8d982c6497a6b083dafce8a10f7c7beb86dde9735cece4d0a69202f
     type: lib
     version: '1.0'
@@ -570,6 +640,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32c5/libbtbb.a
+    socs: [esp32c5]
     sha256: 9cbaf5bce18e6190dfab3213d2ecc65e2a5dd8bbde48bf5218dbbf47cc23da11
     type: lib
     version: '1.0'
@@ -578,6 +649,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32c5/libphy.a
+    socs: [esp32c5]
     sha256: dbf33c418c8d408d4005c849d12a1432deea82e2e5e57de3c8ddf914d104fffb
     type: lib
     version: '1.0'
@@ -586,6 +658,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32c6/libbtbb.a
+    socs: [esp32c6]
     sha256: 180772c26e7573ff961ecde2813e3fe95fa5178e7389c5e0c7dc482322510b22
     type: lib
     version: '1.0'
@@ -594,6 +667,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32c6/libphy.a
+    socs: [esp32c6]
     sha256: fdba95c59c03560620c399f43a72a16230a8ab6fced172f3103ac6a29c36f43a
     type: lib
     version: '1.0'
@@ -602,6 +676,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32c61/libbtbb.a
+    socs: [esp32c61]
     sha256: 591f66f61c3dad227f9b2db69dd8b5b4b22a377ed11e76085aa80ffcb9580c4a
     type: lib
     version: '1.0'
@@ -610,6 +685,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32c61/libphy.a
+    socs: [esp32c61]
     sha256: 461c1b191fa5c6403c7e13092be9dfbc04f34c85f9d250acc31d2765427c8507
     type: lib
     version: '1.0'
@@ -618,6 +694,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32h2/libbtbb.a
+    socs: [esp32h2]
     sha256: d02285314608f3c68c33e8554bc8e4a2415ad807bb415d14d36bf2d247a0c5e8
     type: lib
     version: '1.0'
@@ -626,6 +703,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32h2/libphy.a
+    socs: [esp32h2]
     sha256: c36a708306f40bb61bd4377006ee351771a4321b1e54be3f78d4466a2e35b655
     type: lib
     version: '1.0'
@@ -634,6 +712,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32s2/libphy.a
+    socs: [esp32s2]
     sha256: 3dd7ff0ed5a24241c2b5b7661c30fc73dc31fe3e299384526b57025cc0034872
     type: lib
     version: '1.0'
@@ -642,6 +721,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32s3/libbtbb.a
+    socs: [esp32s3]
     sha256: 4d60de87cad0fa9519d68e0e40778a68dc61af040853fd0b5c45efa2a010ee94
     type: lib
     version: '1.0'
@@ -650,6 +730,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32s3/libphy.a
+    socs: [esp32s3]
     sha256: 038ac2bc37dc297e295811bc095d2b360a49aa0dddaa51ccb4b60ce2d1b2b73f
     type: lib
     version: '1.0'
@@ -658,6 +739,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32s31/libbtbb.a
+    socs: [esp32s31]
     sha256: f412a0a5c7be9b2e2c528ad2f931ca115e4e41a7114efaf1121f6599e54218d2
     type: lib
     version: '1.0'
@@ -666,6 +748,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32s31/libphy.a
+    socs: [esp32s31]
     sha256: 3bf0dcdaa6b1769209e5f93592fe2f139e9134924f71d90f8e6056bd7ed4d1db
     type: lib
     version: '1.0'
@@ -674,6 +757,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-phy-lib
   - path: lib/esp32/libcoexist.a
+    socs: [esp32]
     sha256: aa59a3047fe5b0e1258183c525d9de8d62b983eade5ee62dee9ca780445c12ad
     type: lib
     version: '1.0'
@@ -682,6 +766,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-coex-lib
   - path: lib/esp32c2/libcoexist.a
+    socs: [esp32c2]
     sha256: 6804529aa8c6d027f14299bd82b13914a17ba9cc73241bec4c5f545f019b0b1d
     type: lib
     version: '1.0'
@@ -690,6 +775,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-coex-lib
   - path: lib/esp32c3/libcoexist.a
+    socs: [esp32c3]
     sha256: dc32f370417c1ff52652161697eb74d7be91b9091ba7e1fa89a5628956c230f2
     type: lib
     version: '1.0'
@@ -698,6 +784,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-coex-lib
   - path: lib/esp32c5/libcoexist.a
+    socs: [esp32c5]
     sha256: 440b6b3210fe2babe0bd074fd1b8c5cac57823a182d328c065d43b10e81ba325
     type: lib
     version: '1.0'
@@ -706,6 +793,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-coex-lib
   - path: lib/esp32c6/libcoexist.a
+    socs: [esp32c6]
     sha256: 158c7cff6883289bcff32a5c80eb8a6f8a5ab800d53d7581b94c27f195a703fe
     type: lib
     version: '1.0'
@@ -714,6 +802,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-coex-lib
   - path: lib/esp32c61/libcoexist.a
+    socs: [esp32c61]
     sha256: cc6d92fc2293328dcf15e6e3a2287e3671365832cf97a0d128af1327f24f1c6f
     type: lib
     version: '1.0'
@@ -722,6 +811,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-coex-lib
   - path: lib/esp32h2/libcoexist.a
+    socs: [esp32h2]
     sha256: a4d7d14d1fd0a872a424f8220022b95384dec0c15cec3b8b7b29574e6df941ea
     type: lib
     version: '1.0'
@@ -730,6 +820,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-coex-lib
   - path: lib/esp32s2/libcoexist.a
+    socs: [esp32s2]
     sha256: d8b3bd7281bb37ed85d3c9e8359a4e2219094cbf2d080dedf14b5e08b5926b1d
     type: lib
     version: '1.0'
@@ -738,6 +829,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-coex-lib
   - path: lib/esp32s3/libcoexist.a
+    socs: [esp32s3]
     sha256: 81ef0c4b60fb153faf7e68dc5b63a8c66a578d82986033751e9961fa3abfb79d
     type: lib
     version: '1.0'
@@ -746,6 +838,7 @@ blobs:
     description: "Binary libraries supporting the ESP32 series RF subsystems"
     doc-url: https://github.com/espressif/esp-coex-lib
   - path: lib/esp32s31/libcoexist.a
+    socs: [esp32s31]
     sha256: 4b00fc4258ac3a7bef3ecd6c0f402d38afde9aafe50ceaf07951406cff576276
     type: lib
     version: '1.0'

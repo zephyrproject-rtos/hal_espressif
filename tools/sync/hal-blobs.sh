@@ -175,6 +175,7 @@ main() {
                     blob_count=$((blob_count + 1))
                     module_blobs="${module_blobs}
   - path: lib/${soc}/${filename}
+    socs: [${soc}]
     sha256: ${file_sha256}
     type: lib
     version: '1.0'
