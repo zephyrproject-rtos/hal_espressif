@@ -13,6 +13,7 @@
 #include "soc/regi2c_saradc.h"
 #include "soc/regi2c_dig_reg.h"
 #include "hal/clk_tree_ll.h"
+#include "hal/gpio_ll.h"
 #include "hal/brownout_ll.h"
 #include "hal/regi2c_ctrl_ll.h"
 #include "regi2c_ctrl.h"
@@ -32,6 +33,13 @@ const static char *TAG = "soc_init";
 
 void soc_hw_init(void)
 {
+	/* GPIO 41 is not bonded out to the package; isolate it to suppress floating leakage. */
+	gpio_ll_input_disable(&GPIO, 41);
+	gpio_ll_output_disable(&GPIO, 41);
+	gpio_ll_pullup_dis(&GPIO, 41);
+	gpio_ll_pulldown_dis(&GPIO, 41);
+	gpio_ll_func_sel(&GPIO, 41, PIN_FUNC_GPIO);
+
 	_regi2c_ctrl_ll_master_enable_clock(true);
 	regi2c_ctrl_ll_master_configure_clock();
 

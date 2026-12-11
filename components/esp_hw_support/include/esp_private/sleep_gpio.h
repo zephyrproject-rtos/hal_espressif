@@ -7,6 +7,7 @@
 #pragma once
 #include <stdint.h>
 #include "sdkconfig.h"
+#include "esp_err.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -39,6 +40,9 @@ void esp_sleep_gpio_pupd_config_workaround_apply(void);
 void esp_sleep_gpio_pupd_config_workaround_unapply(void);
 
 #endif // CONFIG_IDF_TARGET_ESP32
+
+esp_err_t esp_sleep_startup_init(void);
+
 #ifdef __cplusplus
 }
 #endif

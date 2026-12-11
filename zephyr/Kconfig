@@ -330,7 +330,7 @@ config ESP_SLEEP_ENABLE_RTC_WDT_IN_DEEP_SLEEP
 
 config PM_SLP_DISABLE_GPIO
 	bool
-	default y if ESP_SLEEP_GPIO_RESET_WORKAROUND
+	default y if ESP_SLEEP_GPIO_RESET_WORKAROUND || PM
 	help
 	  Disable GPIO outputs during sleep to reduce leakage. Implied by the GPIO
 	  reset workaround.
