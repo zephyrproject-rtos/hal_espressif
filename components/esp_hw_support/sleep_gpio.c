@@ -386,7 +386,7 @@ static void esp_deep_sleep_wakeup_io_reset(void)
 }
 #endif
 
-ESP_SYSTEM_INIT_FN(esp_sleep_startup_init, SECONDARY, BIT(0), 105)
+esp_err_t esp_sleep_startup_init(void)
 {
 #if SOC_DEEP_SLEEP_SUPPORTED
     // Need to unhold the IOs that were hold right before entering deep sleep, which are used as wakeup pins
