@@ -50,9 +50,6 @@
 #if SOC_ADC_SUPPORTED
 #include <hal/adc_ll.h>
 #endif
-#if defined(ESP32_LP_DAC_MODULE) && SOC_DAC_SUPPORTED
-#include <hal/dac_ll.h>
-#endif
 #include <hal/timg_ll.h>
 #if SOC_TWAI_SUPPORTED
 #include <hal/twai_ll.h>
@@ -328,8 +325,8 @@ void non_shared_periph_module_enable(int periph)
 #endif /* SOC_TWAI_SUPPORTED */
 #ifdef ESP32_SPI_DMA_MODULE
     case ESP32_SPI_DMA_MODULE:
-        spi_dma_ll_enable_bus_clock(SPI1_HOST, true);
-        spi_dma_ll_reset_register(SPI1_HOST);
+        spi_ll_dma_enable_bus_clock(SPI1_HOST, true);
+        spi_ll_dma_reset_register(SPI1_HOST);
         break;
 #endif
 #if SOC_GDMA_SUPPORTED
@@ -499,15 +496,6 @@ void non_shared_periph_module_enable(int periph)
         adc_ll_reset_register();
         break;
 #endif
-#endif
-#endif
-#if defined(ESP32_LP_DAC_MODULE) && SOC_DAC_SUPPORTED
-#if ESP32_LP_DAC_MODULE >= 100
-    case ESP32_LP_DAC_MODULE:
-        dac_ll_clk_set_source(DAC_DIGI_CLK_SRC_DEFAULT);
-        dac_ll_clk_enable(true);
-        dac_ll_reset_register();
-        break;
 #endif
 #endif
 #if SOC_UHCI_SUPPORTED
@@ -698,7 +686,7 @@ void non_shared_periph_module_disable(int periph)
 #endif /* SOC_TWAI_SUPPORTED */
 #ifdef ESP32_SPI_DMA_MODULE
     case ESP32_SPI_DMA_MODULE:
-        spi_dma_ll_enable_bus_clock(SPI1_HOST, false);
+        spi_ll_dma_enable_bus_clock(SPI1_HOST, false);
         break;
 #endif
 #if SOC_GDMA_SUPPORTED
@@ -847,13 +835,6 @@ void non_shared_periph_module_disable(int periph)
         adc_ll_enable_bus_clock(false);
         break;
 #endif
-#endif
-#endif
-#if defined(ESP32_LP_DAC_MODULE) && SOC_DAC_SUPPORTED
-#if ESP32_LP_DAC_MODULE >= 100
-    case ESP32_LP_DAC_MODULE:
-        dac_ll_clk_enable(false);
-        break;
 #endif
 #endif
 #if SOC_UHCI_SUPPORTED

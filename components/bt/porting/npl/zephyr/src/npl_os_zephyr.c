@@ -91,6 +91,7 @@ void IRAM_ATTR npl_zephyr_event_reset(struct ble_npl_event *ev)
     struct ble_npl_event_zephyr *event = (struct ble_npl_event_zephyr *)ev->event;
     BLE_LL_ASSERT(event);
     event->queued = 0;
+    event->cancelled = false;
 }
 
 void npl_zephyr_eventq_init(struct ble_npl_eventq *evq)
@@ -140,23 +141,32 @@ static inline bool IRAM_ATTR in_isr(void)
 struct ble_npl_event *IRAM_ATTR npl_zephyr_eventq_get(struct ble_npl_eventq *evq,
                                                       ble_npl_time_t tmo)
 {
-    struct ble_npl_event *ev = NULL;
     struct ble_npl_eventq_zephyr *eventq = (struct ble_npl_eventq_zephyr *)evq->eventq;
     struct ble_npl_event_zephyr *event;
+    k_timepoint_t end;
+    bool cancelled;
 
     if (in_isr()) {
         BLE_LL_ASSERT(tmo == 0);
-        event = k_fifo_get(&eventq->q, K_NO_WAIT);
+        end = sys_timepoint_calc(K_NO_WAIT);
     } else {
-        event = k_fifo_get(&eventq->q, K_MSEC(tmo));
+        end = sys_timepoint_calc(K_MSEC(tmo));
     }
 
-    if (event) {
+    do {
+        event = k_fifo_get(&eventq->q, sys_timepoint_timeout(end));
+        if (event == NULL) {
+            return NULL;
+        }
+
+        esp_os_enter_critical(&ble_port_lock);
+        cancelled = event->cancelled;
         event->queued = false;
-        ev = event->parent;
-    }
+        event->cancelled = false;
+        esp_os_exit_critical(&ble_port_lock);
+    } while (cancelled);
 
-    return ev;
+    return event->parent;
 }
 
 void IRAM_ATTR npl_zephyr_eventq_put(struct ble_npl_eventq *evq, struct ble_npl_event *ev)
@@ -164,11 +174,15 @@ void IRAM_ATTR npl_zephyr_eventq_put(struct ble_npl_eventq *evq, struct ble_npl_
     struct ble_npl_eventq_zephyr *eventq = (struct ble_npl_eventq_zephyr *)evq->eventq;
     struct ble_npl_event_zephyr *event = (struct ble_npl_event_zephyr *)ev->event;
 
+    esp_os_enter_critical(&ble_port_lock);
     if (event->queued) {
+        event->cancelled = false;
+        esp_os_exit_critical(&ble_port_lock);
         return;
     }
-
     event->queued = true;
+    esp_os_exit_critical(&ble_port_lock);
+
     k_fifo_put(&eventq->q, event);
 }
 
@@ -177,11 +191,15 @@ void IRAM_ATTR npl_zephyr_eventq_put_to_front(struct ble_npl_eventq *evq, struct
     struct ble_npl_eventq_zephyr *eventq = (struct ble_npl_eventq_zephyr *)evq->eventq;
     struct ble_npl_event_zephyr *event = (struct ble_npl_event_zephyr *)ev->event;
 
+    esp_os_enter_critical(&ble_port_lock);
     if (event->queued) {
+        event->cancelled = false;
+        esp_os_exit_critical(&ble_port_lock);
         return;
     }
-
     event->queued = true;
+    esp_os_exit_critical(&ble_port_lock);
+
     k_queue_prepend(&eventq->q._queue, event);
 }
 
@@ -190,13 +208,15 @@ void IRAM_ATTR npl_zephyr_eventq_remove(struct ble_npl_eventq *evq, struct ble_n
     struct ble_npl_eventq_zephyr *eventq = (struct ble_npl_eventq_zephyr *)evq->eventq;
     struct ble_npl_event_zephyr *event = (struct ble_npl_event_zephyr *)ev->event;
 
-    if (!event->queued) {
-        return;
+    esp_os_enter_critical(&ble_port_lock);
+    if (event->queued) {
+        if (k_queue_remove(&eventq->q._queue, event)) {
+            event->queued = false;
+        } else {
+            event->cancelled = true;
+        }
     }
-
-    if (k_queue_remove(&eventq->q._queue, event)) {
-        event->queued = false;
-    }
+    esp_os_exit_critical(&ble_port_lock);
 }
 
 ble_npl_error_t npl_zephyr_mutex_init(struct ble_npl_mutex *mu)
@@ -242,7 +262,7 @@ bool IRAM_ATTR npl_zephyr_eventq_is_empty(struct ble_npl_eventq *evq)
 bool IRAM_ATTR npl_zephyr_event_is_queued(struct ble_npl_event *ev)
 {
     struct ble_npl_event_zephyr *event = (struct ble_npl_event_zephyr *)ev->event;
-    return event->queued;
+    return event->queued && !event->cancelled;
 }
 
 void *IRAM_ATTR npl_zephyr_event_get_arg(struct ble_npl_event *ev)
@@ -463,6 +483,9 @@ ble_npl_error_t IRAM_ATTR npl_zephyr_callout_reset(struct ble_npl_callout *co, b
 {
     struct ble_npl_callout_zephyr *callout = (struct ble_npl_callout_zephyr *)co->co;
     esp_timer_stop(callout->handle);
+    if (callout->evq) {
+        npl_zephyr_eventq_remove(callout->evq, &callout->ev);
+    }
 
     return esp_err_to_npl_error(esp_timer_start_once(callout->handle, ticks * 1000));
 }
@@ -476,6 +499,10 @@ void IRAM_ATTR npl_zephyr_callout_stop(struct ble_npl_callout *co)
     }
 
     esp_timer_stop(callout->handle);
+
+    if (callout->evq) {
+        npl_zephyr_eventq_remove(callout->evq, &callout->ev);
+    }
 }
 
 bool IRAM_ATTR npl_zephyr_callout_is_active(struct ble_npl_callout *co)
@@ -582,7 +609,7 @@ uint32_t IRAM_ATTR npl_zephyr_time_ticks_to_ms32(ble_npl_time_t ticks)
 
 void IRAM_ATTR npl_zephyr_time_delay(ble_npl_time_t ticks)
 {
-    k_sleep(K_TICKS(ticks));
+    k_sleep(K_MSEC(ticks));
 }
 
 uint32_t IRAM_ATTR npl_zephyr_hw_enter_critical(void)

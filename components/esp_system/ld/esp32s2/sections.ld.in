@@ -359,10 +359,10 @@ SECTIONS
 #if CONFIG_IDF_TOOLCHAIN_CLANG
     KEEP (*(SORT_BY_INIT_PRIORITY(EXCLUDE_FILE (*crtend.* *crtbegin.*) .init_array.*)))
     KEEP (*(EXCLUDE_FILE (*crtend.* *crtbegin.*) .init_array))
-#else
+    /* Clang emits .init_array for app code, but Xtensa libstdc++ still uses .ctors. */
+#endif
     KEEP (*(SORT_BY_INIT_PRIORITY(EXCLUDE_FILE (*crtend.* *crtbegin.*) .ctors.*)))
     KEEP (*(EXCLUDE_FILE (*crtend.* *crtbegin.*) .ctors))
-#endif
     __init_array_end = ABSOLUTE(.);
     __bothinit_array_end = ABSOLUTE(.);
 
@@ -370,11 +370,6 @@ SECTIONS
     ALIGNED_SYMBOL(4, soc_reserved_memory_region_start)
     KEEP (*(.reserved_memory_address))
     soc_reserved_memory_region_end = ABSOLUTE(.);
-
-    /* System init functions registered via ESP_SYSTEM_INIT_FN */
-    ALIGNED_SYMBOL(4, _esp_sys_init_fn_start)
-    KEEP (*(SORT_BY_INIT_PRIORITY(.esp_sys_init_fn.*)))
-    _esp_sys_init_fn_end = ABSOLUTE(.);
 
     _rodata_end = ABSOLUTE(.);
 

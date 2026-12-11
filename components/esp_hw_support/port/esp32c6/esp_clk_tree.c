@@ -53,6 +53,9 @@ uint32_t *freq_value)
     case SOC_MOD_CLK_RC_FAST:
         clk_src_freq = esp_clk_tree_rc_fast_get_freq_hz(precision);
         break;
+    case SOC_MOD_CLK_RC_SLOW:
+        clk_src_freq = esp_clk_tree_rc_slow_get_freq_hz(precision);
+        break;
     case SOC_MOD_CLK_XTAL32K:
         clk_src_freq = esp_clk_tree_xtal32k_get_freq_hz(precision);
         break;
@@ -79,7 +82,7 @@ void esp_clk_tree_initialize(void)
 {
 }
 
-bool esp_clk_tree_is_power_on(soc_root_clk_circuit_t clk_circuit)
+bool esp_clk_tree_port_is_power_on(soc_root_clk_circuit_t clk_circuit)
 {
     (void)clk_circuit;
     return false;
@@ -91,15 +94,17 @@ bool esp_clk_tree_enable_power(soc_root_clk_circuit_t clk_circuit, bool enable)
     return false; // TODO: PM-653
 }
 
-esp_err_t esp_clk_tree_enable_src(soc_module_clk_t clk_src, bool enable)
+esp_err_t esp_clk_tree_manage_src(soc_module_clk_t clk_src, bool acquire,
+                                  const esp_clk_tree_src_config_t *config)
 {
+    (void)config;
     if (clk_src < 1 || clk_src >= SOC_MOD_CLK_INVALID) {
         // some conditions is legal, e.g. -1 means external clock source
         return ESP_OK;
     }
 
     int16_t prev_ref_cnt = 0;
-    if (enable) {
+    if (acquire) {
         prev_ref_cnt = atomic_add(&s_pll_src_cg_ref_cnt[clk_src], 1);
     } else {
         prev_ref_cnt = atomic_sub(&s_pll_src_cg_ref_cnt[clk_src], 1);
@@ -109,10 +114,10 @@ esp_err_t esp_clk_tree_enable_src(soc_module_clk_t clk_src, bool enable)
             return ESP_OK;
         }
     }
-    if ((prev_ref_cnt == 0 && enable) || (prev_ref_cnt == 1 && !enable)) {
+    if ((prev_ref_cnt == 0 && acquire) || (prev_ref_cnt == 1 && !acquire)) {
         switch (clk_src) {
         case SOC_MOD_CLK_RC_FAST:
-            enable ? rtc_dig_clk8m_enable() : rtc_dig_clk8m_disable();
+            acquire ? rtc_dig_clk8m_enable() : rtc_dig_clk8m_disable();
             break;
         default:
             break;
