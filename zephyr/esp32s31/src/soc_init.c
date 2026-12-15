@@ -41,6 +41,7 @@ void soc_hw_init(void)
 	gpio_ll_func_sel(&GPIO, 41, PIN_FUNC_GPIO);
 
 	_regi2c_ctrl_ll_master_enable_clock(true);
+	regi2c_ctrl_ll_master_force_enable_clock(true);
 	regi2c_ctrl_ll_master_configure_clock();
 
 	REGI2C_WRITE_MASK(I2C_BIAS, I2C_BIAS_DREG_1P1, 10);
