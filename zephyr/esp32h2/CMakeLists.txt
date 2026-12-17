@@ -239,6 +239,7 @@ if(CONFIG_SOC_SERIES_ESP32H2)
     ../../components/esp_hw_support/modem/modem_clock.c
     ../../components/esp_hw_support/modem/port/${CONFIG_SOC_SERIES}/modem_clock_impl.c
     ../../components/esp_hw_support/mspi/mspi_timing_tuning/mspi_timing_tuning.c
+    ../../components/esp_hw_support/clk_utils.c
     ../../components/esp_hw_support/periph_ctrl.c
     ../../components/esp_hw_support/port/${CONFIG_SOC_SERIES}/cpu_region_protect.c
     ../../components/esp_hw_support/port/${CONFIG_SOC_SERIES}/esp_clk_tree.c
@@ -493,7 +494,6 @@ if(CONFIG_SOC_SERIES_ESP32H2)
       ../../components/esp_hal_pmu/${CONFIG_SOC_SERIES}/pau_hal.c
       ../../components/esp_hal_pmu/${CONFIG_SOC_SERIES}/pmu_hal.c
       ../../components/esp_hw_support/sleep_uart.c
-      ../../components/esp_hw_support/clk_utils.c
       ../../components/esp_hw_support/port/${CONFIG_SOC_SERIES}/peripheral_domain_pd.c
       )
 

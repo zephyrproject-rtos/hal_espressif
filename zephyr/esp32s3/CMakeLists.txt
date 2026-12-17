@@ -363,7 +363,6 @@ if(CONFIG_SOC_SERIES_ESP32S3)
       ../../components/esp_hw_support/sleep_event.c
       ../../components/esp_hw_support/sleep_console.c
       ../../components/esp_hw_support/sleep_uart.c
-      ../../components/esp_hw_support/clk_utils.c
       ../../components/esp_driver_gpio/src/gpio.c
       ../../components/esp_hw_support/sleep_modem.c
       ../../components/esp_hal_touch_sens/touch_sens_hal.c
@@ -431,6 +430,7 @@ if(CONFIG_SOC_SERIES_ESP32S3)
     ../../components/esp_hw_support/hw_random.c
     ../../components/esp_hw_support/mac_addr.c
     ../../components/esp_hw_support/mspi/mspi_timing_tuning/mspi_timing_tuning.c
+    ../../components/esp_hw_support/clk_utils.c
     ../../components/esp_hw_support/mspi/mspi_timing_tuning/port/${CONFIG_SOC_SERIES}/mspi_timing_config.c
     ../../components/esp_hw_support/mspi/mspi_timing_tuning/port/${CONFIG_SOC_SERIES}/mspi_timing_by_mspi_delay.c
     ../../components/esp_hw_support/periph_ctrl.c

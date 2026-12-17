@@ -284,7 +284,6 @@ if(CONFIG_SOC_SERIES_ESP32C6)
       ../../components/esp_hal_pmu/${CONFIG_SOC_SERIES}/pau_hal.c
       ../../components/esp_hal_pmu/${CONFIG_SOC_SERIES}/pmu_hal.c
       ../../components/esp_hw_support/sleep_uart.c
-      ../../components/esp_hw_support/clk_utils.c
       ../../components/esp_hw_support/lowpower/port/${CONFIG_SOC_SERIES}/sleep_modem_state.c
       ../../components/esp_hw_support/port/${CONFIG_SOC_SERIES}/peripheral_domain_pd.c
       )
@@ -369,6 +368,7 @@ if(CONFIG_SOC_SERIES_ESP32C6)
     ../../components/esp_hw_support/adc_share_hw_ctrl.c
     ../../components/esp_hw_support/clk_ctrl_os.c
     ../../components/esp_hw_support/cpu.c
+    ../../components/esp_hw_support/clk_utils.c
     ../../components/esp_hw_support/esp_clk.c
     ../../components/esp_hw_support/esp_memory_utils.c
     ../../components/esp_hw_support/hw_random.c
