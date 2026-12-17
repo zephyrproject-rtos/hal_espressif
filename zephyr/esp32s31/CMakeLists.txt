@@ -280,6 +280,14 @@ if(CONFIG_SOC_SERIES_ESP32S31)
     ../../components/esp_driver_gpio/src/rtc_io.c
     ../../components/esp_hal_rmt/${CONFIG_SOC_SERIES}/rmt_periph.c
     )
+  if(CONFIG_PULSE_IO_ESP32_RMT AND CONFIG_SOC_FAMILY_ESPRESSIF_PM_POWER_DOWN_PERIPHERAL_IN_LIGHT_SLEEP)
+    zephyr_include_directories(
+      ../../components/esp_driver_rmt/src
+      )
+    zephyr_sources(
+      ../../components/esp_driver_rmt/${CONFIG_SOC_SERIES}/rmt_retention.c
+      )
+  endif()
 
   if(CONFIG_PM OR CONFIG_POWEROFF)
   zephyr_sources(
@@ -336,6 +344,15 @@ if(CONFIG_SOC_SERIES_ESP32S31)
       ../../components/esp_hal_dma/gdma_hal_ahb_v2.c
       ../../components/esp_hal_dma/gdma_hal_axi.c
       )
+
+    if(CONFIG_SOC_FAMILY_ESPRESSIF_PM_POWER_DOWN_PERIPHERAL_IN_LIGHT_SLEEP)
+      zephyr_include_directories(
+        ../../components/esp_driver_dma/src
+        )
+      zephyr_sources(
+        ../../components/esp_driver_dma/${CONFIG_SOC_SERIES}/gdma_retention.c
+        )
+    endif()
   endif()
 
   if(CONFIG_WDT_ESP32 AND CONFIG_SOC_FAMILY_ESPRESSIF_PM_POWER_DOWN_PERIPHERAL_IN_LIGHT_SLEEP)
@@ -491,6 +508,14 @@ if(CONFIG_SOC_SERIES_ESP32S31)
     zephyr_sources(
       ../../components/esp_hal_timg/timer_hal.c
       )
+    if(CONFIG_SOC_FAMILY_ESPRESSIF_PM_POWER_DOWN_PERIPHERAL_IN_LIGHT_SLEEP)
+      zephyr_include_directories(
+        ../../components/esp_driver_gptimer/src
+        )
+      zephyr_sources(
+        ../../components/esp_driver_gptimer/${CONFIG_SOC_SERIES}/timer_retention.c
+        )
+    endif()
   endif()
 
   zephyr_sources_ifdef(CONFIG_UART_ESP32
@@ -509,6 +534,14 @@ if(CONFIG_SOC_SERIES_ESP32S31)
     zephyr_sources(
       ../../components/esp_hal_mcpwm/mcpwm_hal.c
       )
+    if(CONFIG_SOC_FAMILY_ESPRESSIF_PM_POWER_DOWN_PERIPHERAL_IN_LIGHT_SLEEP)
+      zephyr_include_directories(
+        ../../components/esp_driver_mcpwm/src
+        )
+      zephyr_sources(
+        ../../components/esp_driver_mcpwm/${CONFIG_SOC_SERIES}/mcpwm_retention.c
+        )
+    endif()
   endif()
 
   zephyr_sources_ifdef(CONFIG_PCNT_ESP32
