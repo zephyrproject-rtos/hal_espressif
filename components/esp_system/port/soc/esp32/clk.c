@@ -13,6 +13,8 @@
 #include "hal/wdt_hal.h"
 #endif
 
+#include "esp_private/spi_share_hw_ctrl.h"
+
 #include "esp_log.h"
 #include "esp_cpu.h"
 
