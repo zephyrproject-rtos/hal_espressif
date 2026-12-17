@@ -89,7 +89,7 @@ esp_err_t esp_cpu_set_breakpoint(int bp_num, const void *bp_addr)
          */
         long args[] = {true, bp_num, (long)bp_addr};
         int ret = semihosting_call_noerrno(ESP_SEMIHOSTING_SYS_BREAKPOINT_SET, args);
-        if (ret == 0) {
+        if (ret != 0) {
             return ESP_ERR_INVALID_RESPONSE;
         }
     } else {
@@ -112,7 +112,7 @@ esp_err_t esp_cpu_clear_breakpoint(int bp_num)
         // See description in esp_cpu_set_breakpoint()
         long args[] = {false, bp_num};
         int ret = semihosting_call_noerrno(ESP_SEMIHOSTING_SYS_BREAKPOINT_SET, args);
-        if (ret == 0) {
+        if (ret != 0) {
             return ESP_ERR_INVALID_RESPONSE;
         }
     } else {
@@ -151,7 +151,7 @@ esp_err_t esp_cpu_set_watchpoint(int wp_num, const void *wp_addr, size_t size, e
                        (long)((on_read ? ESP_SEMIHOSTING_WP_FLG_RD : 0) | (on_write ? ESP_SEMIHOSTING_WP_FLG_WR : 0))
                       };
         int ret = semihosting_call_noerrno(ESP_SEMIHOSTING_SYS_WATCHPOINT_SET, args);
-        if (ret == 0) {
+        if (ret != 0) {
             return ESP_ERR_INVALID_RESPONSE;
         }
     } else {
@@ -174,7 +174,7 @@ esp_err_t esp_cpu_clear_watchpoint(int wp_num)
         // See description in esp_cpu_dbgr_is_attached()
         long args[] = {false, wp_num};
         int ret = semihosting_call_noerrno(ESP_SEMIHOSTING_SYS_WATCHPOINT_SET, args);
-        if (ret == 0) {
+        if (ret != 0) {
             return ESP_ERR_INVALID_RESPONSE;
         }
     } else {
@@ -205,10 +205,8 @@ bool esp_cpu_compare_and_set(volatile uint32_t *addr, uint32_t compare_value, ui
         uint32_t intr_level;
         __asm__ __volatile__ ("rsil %0, " XTSTR(XCHAL_EXCM_LEVEL) "\n"
                               : "=r"(intr_level));
-        if (!xt_utils_compare_and_set(&external_ram_cas_lock, 0, 1)) {
-            // External RAM CAS lock already taken. Exit
-            ret = false;
-            goto exit;
+        while (!xt_utils_compare_and_set(&external_ram_cas_lock, 0, 1)) {
+            ;
         }
         // Now we compare and set the target address
         ret = (*addr == compare_value);
@@ -217,7 +215,6 @@ bool esp_cpu_compare_and_set(volatile uint32_t *addr, uint32_t compare_value, ui
         }
         // Release the external RAM CAS lock
         external_ram_cas_lock = 0;
-exit:
         // Re-enable interrupts
         __asm__ __volatile__ ("memw \n"
                               "wsr %0, ps\n"

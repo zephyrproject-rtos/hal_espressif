@@ -32,6 +32,7 @@ struct ble_npl_event_zephyr {
     void *_node;  /* Reserved for k_fifo linking - must be first */
     struct ble_npl_event *parent;  /* Back-pointer to parent ble_npl_event */
     bool queued;
+    bool cancelled;
     ble_npl_event_fn *fn;
     void *arg;
 };

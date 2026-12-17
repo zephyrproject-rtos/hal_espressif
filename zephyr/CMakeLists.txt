@@ -9,6 +9,9 @@ endif()
 zephyr_compile_definitions_ifdef(CONFIG_MCUBOOT BOOTLOADER_BUILD)
 zephyr_compile_definitions_ifdef(CONFIG_ESP_PLATFORM ESP_PLATFORM)
 
+# Make HAL_ASSERT call abort() when Zephyr assertions are enabled.
+zephyr_compile_definitions_ifdef(CONFIG_ASSERT CONFIG_HAL_DEFAULT_ASSERTION_LEVEL=1)
+
 # SOC_MMU_PAGE_SIZE is used by ESP-IDF code without CONFIG_ prefix
 # Derive from Zephyr's MMU_PAGE_SIZE when available, otherwise default to 64KB
 if(CONFIG_MMU_PAGE_SIZE)

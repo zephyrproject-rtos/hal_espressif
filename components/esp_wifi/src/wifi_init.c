@@ -43,6 +43,17 @@
 #include "esp_private/esp_modem_clock.h"
 #endif
 
+#if SOC_PM_MODEM_IMMEDIATE_RF_ON_WORKAROUND
+#include "soc/pmu_reg.h"
+#include "soc/chip_revision.h"
+#include "hal/efuse_hal.h"
+
+#define PMU_DATE_IMMEDIATE_RF_ON    BIT(0)
+#if CONFIG_IDF_TARGET_ESP32C61
+#define ENABLE_IMM_RF               ESP_CHIP_REV_ABOVE(efuse_hal_chip_revision(), 102)
+#endif
+#endif
+
 static bool s_wifi_inited = false;
 
 #ifdef CONFIG_PM
@@ -267,7 +278,7 @@ static esp_err_t wifi_deinit_internal(void)
 #endif
 #endif /* CONFIG_ESP_WIFI_ENHANCED_LIGHT_SLEEP */
 #ifdef CONFIG_ESP_PHY_ENABLED
-    esp_phy_modem_deinit();
+    esp_phy_modem_deinit(SLEEP_MODEM_WIFI);
 #endif
     s_wifi_inited = false;
 
@@ -447,11 +458,20 @@ esp_err_t esp_wifi_init(const wifi_init_config_t *config)
         esp_wifi_mac_pd_mem_init();
 #endif
 #ifdef CONFIG_ESP_PHY_ENABLED
-        esp_phy_modem_init();
+        esp_phy_modem_init(SLEEP_MODEM_WIFI);
 #endif
 #if CONFIG_ESP_WIFI_ENHANCED_LIGHT_SLEEP
-        if (sleep_modem_wifi_modem_state_enabled()) {
+        if (sleep_modem_wifi_modem_state_is_enabled()) {
             esp_wifi_internal_modem_state_configure(true); /* require WiFi to enable automatically receives the beacon */
+#if SOC_PM_MODEM_IMMEDIATE_RF_ON_WORKAROUND
+            /* Workaround: set PMU_DATE_REG bit0 to enable immediate RF-on when a SOC wakeup
+             * arrives during PMU MODEM state before RF is turned on, instead of waiting until
+             * the next TBTT. PM-680 */
+            if (ENABLE_IMM_RF) {
+                REG_SET_BIT(PMU_DATE_REG, PMU_DATE_IMMEDIATE_RF_ON);
+                ESP_LOGI(TAG, "Immediate RF-on enabled for modem state");
+            }
+#endif
 #if ESP_MODEM_RF_FLAG_UPDATE_CB_REQUIRED
             if (esp_register_mac_bb_pd_callback(esp_phy_modem_rf_flag_update) != ESP_OK) {
                 ESP_LOGE(TAG, "Failed to register modem RF flag update callback");
@@ -466,8 +486,13 @@ esp_err_t esp_wifi_init(const wifi_init_config_t *config)
 
 #ifdef CONFIG_PM
         if (s_wifi_modem_sleep_lock == NULL) {
-            result = esp_pm_lock_create(ESP_PM_APB_FREQ_MAX, 0, "wifi",
-                                        &s_wifi_modem_sleep_lock);
+            esp_pm_lock_type_t lock_type =
+#if SOC_MODEM_APB_CLOCK_IS_INDEPENDENT
+                ESP_PM_NO_LIGHT_SLEEP;
+#else
+                ESP_PM_APB_FREQ_MAX;
+#endif
+            result = esp_pm_lock_create(lock_type, 0, "wifi", &s_wifi_modem_sleep_lock);
             if (result != ESP_OK) {
                 ESP_LOGE(TAG, "Failed to create pm lock (0x%x)", result);
                 goto _deinit;
@@ -543,13 +568,13 @@ esp_err_t esp_wifi_disconnect(void)
 }
 
 #ifdef CONFIG_PM
-void wifi_apb80m_request(void)
+void wifi_pm_sleep_lock_acquire(void)
 {
     assert(s_wifi_modem_sleep_lock);
     esp_pm_lock_acquire(s_wifi_modem_sleep_lock);
 }
 
-void wifi_apb80m_release(void)
+void wifi_pm_sleep_lock_release(void)
 {
     assert(s_wifi_modem_sleep_lock);
     esp_pm_lock_release(s_wifi_modem_sleep_lock);
@@ -721,7 +746,7 @@ void *nan_dp_search_node(const uint8_t *p)
     return NULL;
 }
 
-void nan_ndp_resp_timeout_process(void *p)
+void nan_ndp_setup_timeout_process(void *p)
 {
     /* Do not remove, stub to overwrite weak link in Wi-Fi Lib */
 }

@@ -3,7 +3,7 @@
 # Update blob library references and regenerate module.yml
 #
 # Downloads blob files via HTTP and computes SHA256 hashes.
-# Reads submodule SHAs from ESP-IDF to determine blob revisions.
+# Reads the submodule gitlinks recorded in the ESP-IDF tree to determine blob revisions.
 #
 # Usage:
 #   ./hal-blobs.sh              # Update blobs
@@ -60,12 +60,12 @@ get_filters_for_soc() {
 
 get_submodule_sha() {
     local espidf_path="$1"
-    local line
-    line=$(git -C "${ESPIDF_DIR}" submodule status -- "${espidf_path}" 2>/dev/null | head -1)
-    if [ -z "${line}" ]; then
+    local sha
+    sha=$(git -C "${ESPIDF_DIR}" ls-tree HEAD -- "${espidf_path}" 2>/dev/null | awk '$2 == "commit" {print $3}')
+    if [ -z "${sha}" ]; then
         return 1
     fi
-    echo "${line}" | awk '{print $1}' | sed 's/^[-+]//'
+    echo "${sha}"
 }
 
 download_sha256() {

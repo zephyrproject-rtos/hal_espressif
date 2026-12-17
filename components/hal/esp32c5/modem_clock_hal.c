@@ -267,6 +267,6 @@ void modem_clock_hal_enable_wifipwr_clock(modem_clock_hal_context_t *hal, bool e
                 modem_lpcon_ll_enable_wifipwr_clock(hal->lpcon_dev, enable);
             }
         }
-        HAL_ASSERT(ref > 0);
+        HAL_ASSERT(ref >= 0);
     }
 }

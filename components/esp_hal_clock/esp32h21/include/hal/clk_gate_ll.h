@@ -24,16 +24,40 @@ extern "C" {
 #endif
 
 /**
- * Enable or disable the clock gate for ref_40m.
+ * Enable or disable the clock gate for ref_8m.
  * @param  enable Enable / disable
  */
-FORCE_INLINE_ATTR void _clk_gate_ll_ref_40m_clk_en(bool enable)
+FORCE_INLINE_ATTR void _clk_gate_ll_ref_8m_clk_en(bool enable)
 {
-    PCR.pll_div_clk_en.pll_40m_clk_en = enable;
+    PCR.pll_div_clk_en.pll_8m_clk_en = enable;
 }
 /// use a macro to wrap the function, force the caller to use it in a critical section
 /// the critical section needs to declare the __DECLARE_RCC_ATOMIC_ENV variable in advance
-#define clk_gate_ll_ref_40m_clk_en(...) (void)__DECLARE_RCC_ATOMIC_ENV; _clk_gate_ll_ref_40m_clk_en(__VA_ARGS__)
+#define clk_gate_ll_ref_8m_clk_en(...) (void)__DECLARE_RCC_ATOMIC_ENV; _clk_gate_ll_ref_8m_clk_en(__VA_ARGS__)
+
+/**
+ * Enable or disable the clock gate for ref_16m.
+ * @param  enable Enable / disable
+ */
+FORCE_INLINE_ATTR void _clk_gate_ll_ref_16m_clk_en(bool enable)
+{
+    PCR.pll_div_clk_en.pll_16m_clk_en = enable;
+}
+/// use a macro to wrap the function, force the caller to use it in a critical section
+/// the critical section needs to declare the __DECLARE_RCC_ATOMIC_ENV variable in advance
+#define clk_gate_ll_ref_16m_clk_en(...) (void)__DECLARE_RCC_ATOMIC_ENV; _clk_gate_ll_ref_16m_clk_en(__VA_ARGS__)
+
+/**
+ * Enable or disable the clock gate for ref_32m.
+ * @param  enable Enable / disable
+ */
+FORCE_INLINE_ATTR void _clk_gate_ll_ref_32m_clk_en(bool enable)
+{
+    PCR.pll_div_clk_en.pll_32m_clk_en = enable;
+}
+/// use a macro to wrap the function, force the caller to use it in a critical section
+/// the critical section needs to declare the __DECLARE_RCC_ATOMIC_ENV variable in advance
+#define clk_gate_ll_ref_32m_clk_en(...) (void)__DECLARE_RCC_ATOMIC_ENV; _clk_gate_ll_ref_32m_clk_en(__VA_ARGS__)
 
 /**
  * Enable or disable the clock gate for ref_48m.
@@ -48,53 +72,28 @@ FORCE_INLINE_ATTR void _clk_gate_ll_ref_48m_clk_en(bool enable)
 #define clk_gate_ll_ref_48m_clk_en(...) (void)__DECLARE_RCC_ATOMIC_ENV; _clk_gate_ll_ref_48m_clk_en(__VA_ARGS__)
 
 /**
- * Enable or disable the clock gate for ref_80m.
+ * Enable or disable the clock gate for ref_64m.
  * @param  enable Enable / disable
  */
-FORCE_INLINE_ATTR void _clk_gate_ll_ref_80m_clk_en(bool enable)
+FORCE_INLINE_ATTR void _clk_gate_ll_ref_64m_clk_en(bool enable)
 {
-    PCR.pll_div_clk_en.pll_80m_clk_en = enable;
+    PCR.pll_div_clk_en.pll_64m_clk_en = enable;
 }
 /// use a macro to wrap the function, force the caller to use it in a critical section
 /// the critical section needs to declare the __DECLARE_RCC_ATOMIC_ENV variable in advance
-#define clk_gate_ll_ref_80m_clk_en(...) (void)__DECLARE_RCC_ATOMIC_ENV; _clk_gate_ll_ref_80m_clk_en(__VA_ARGS__)
+#define clk_gate_ll_ref_64m_clk_en(...) (void)__DECLARE_RCC_ATOMIC_ENV; _clk_gate_ll_ref_64m_clk_en(__VA_ARGS__)
 
 /**
- * Enable or disable the clock gate for ref_120m.
+ * Enable or disable the clock gate for ref_96m.
  * @param  enable Enable / disable
  */
-FORCE_INLINE_ATTR void _clk_gate_ll_ref_120m_clk_en(bool enable)
+FORCE_INLINE_ATTR void _clk_gate_ll_ref_96m_clk_en(bool enable)
 {
-    PCR.pll_div_clk_en.pll_120m_clk_en = enable;
+    PCR.pll_div_clk_en.pll_96m_clk_en = enable;
 }
 /// use a macro to wrap the function, force the caller to use it in a critical section
 /// the critical section needs to declare the __DECLARE_RCC_ATOMIC_ENV variable in advance
-#define clk_gate_ll_ref_120m_clk_en(...) (void)__DECLARE_RCC_ATOMIC_ENV; _clk_gate_ll_ref_120m_clk_en(__VA_ARGS__)
-
-/**
- * Enable or disable the clock gate for ref_160m.
- * @param  enable Enable / disable
- */
-FORCE_INLINE_ATTR void _clk_gate_ll_ref_160m_clk_en(bool enable)
-{
-    PCR.pll_div_clk_en.pll_160m_clk_en = enable;
-}
-/// use a macro to wrap the function, force the caller to use it in a critical section
-/// the critical section needs to declare the __DECLARE_RCC_ATOMIC_ENV variable in advance
-#define clk_gate_ll_ref_160m_clk_en(...) (void)__DECLARE_RCC_ATOMIC_ENV; _clk_gate_ll_ref_160m_clk_en(__VA_ARGS__)
-
-/**
- * Enable or disable the clock gate for ref_240m.
- * @param  enable Enable / disable
- */
-FORCE_INLINE_ATTR void _clk_gate_ll_ref_240m_clk_en(bool enable)
-{
-    PCR.pll_div_clk_en.pll_240m_clk_en = enable;
-}
-/// use a macro to wrap the function, force the caller to use it in a critical section
-/// the critical section needs to declare the __DECLARE_RCC_ATOMIC_ENV variable in advance
-#define clk_gate_ll_ref_240m_clk_en(...) (void)__DECLARE_RCC_ATOMIC_ENV; _clk_gate_ll_ref_240m_clk_en(__VA_ARGS__)
-
+#define clk_gate_ll_ref_96m_clk_en(...) (void)__DECLARE_RCC_ATOMIC_ENV; _clk_gate_ll_ref_96m_clk_en(__VA_ARGS__)
 /**
  * @brief Configuration structure for peripheral clock gate settings
  */
@@ -115,9 +114,7 @@ typedef struct {
  */
 static inline void periph_ll_clk_gate_set_default(soc_reset_reason_t rst_reason, const periph_ll_clk_gate_config_t *config)
 {
-    if ((rst_reason != RESET_REASON_CPU0_MWDT0) && (rst_reason != RESET_REASON_CPU0_MWDT1)      \
-            && (rst_reason != RESET_REASON_CPU0_SW) && (rst_reason != RESET_REASON_CPU0_RTC_WDT)    \
-            && (rst_reason != RESET_REASON_CPU0_JTAG)) {
+    if (soc_reset_get_level(rst_reason) >= SOC_RESET_LEVEL_CORE) {
         /* Use independent ifs: console may be neither UART0 nor UART1 (e.g. USB), both need gating. */
         if (config->disable_uart0_clk) {
             PCR.uart0_conf.uart0_clk_en = 0;
@@ -153,12 +150,19 @@ static inline void periph_ll_clk_gate_set_default(soc_reset_reason_t rst_reason,
         PCR.parl_clk_tx_conf.parl_clk_tx_en = 0;
         PCR.parl_io_conf.parl_clk_en = 0;
         PCR.gdma_conf.gdma_clk_en = 0;
+        PCR.regdma_conf.regdma_clk_en = 0;
 
         if (config->disable_mspi_flash_clk) {
             PCR.mspi_conf.mspi_clk_en = 0;
+            PCR.mspi_conf.mspi_pll_clk_en = 0;
         }
 
-        PCR.spi2_conf.spi2_clk_en = 0;
+        /**
+         * On this chip version of H21, close this clock will also stop USJ due to ROM bug.
+         * So we keep it always enabled.
+         */
+        // PCR.spi2_conf.spi2_clk_en = 0;
+        // PCR.spi2_clkm_conf.spi2_clkm_en = 0;
         PCR.tsens_clk_conf.tsens_clk_en = 0;
 
         PCR.uhci_conf.uhci_clk_en = 0;
@@ -196,8 +200,7 @@ static inline void periph_ll_clk_gate_set_default(soc_reset_reason_t rst_reason,
         }
     }
 
-    if ((rst_reason == RESET_REASON_CHIP_POWER_ON) || (rst_reason == RESET_REASON_CHIP_BROWN_OUT) \
-            || (rst_reason == RESET_REASON_SYS_RTC_WDT) || (rst_reason == RESET_REASON_SYS_SUPER_WDT)) {
+    if (soc_reset_get_level(rst_reason) >= SOC_RESET_LEVEL_SYSTEM) {
         LPPERI.clk_en.val = 0;
         LPPERI.clk_en.efuse_ck_en = 1;  // keep efuse clock enabled
         LP_CLKRST.lp_clk_po_en.val = 0;

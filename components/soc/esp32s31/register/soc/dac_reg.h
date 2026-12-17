@@ -1,5 +1,5 @@
 /**
- * SPDX-FileCopyrightText: 2025 Espressif Systems (Shanghai) CO LTD
+ * SPDX-FileCopyrightText: 2025-2026 Espressif Systems (Shanghai) CO LTD
  *
  *  SPDX-License-Identifier: Apache-2.0 OR MIT
  */
@@ -255,7 +255,7 @@ extern "C" {
 #define DAC_SCALE_1_V  0x00000003U
 #define DAC_SCALE_1_S  17
 /** DAC_SCALE_2 : R/W; bitpos: [20:19]; default: 0;
- *  software adjust angle velocity foot step for sintx LUT input
+ *  right shift scaling config for LUT output of sintx for pad 1
  */
 #define DAC_SCALE_2    0x00000003U
 #define DAC_SCALE_2_M  (DAC_SCALE_2_V << DAC_SCALE_2_S)
@@ -341,14 +341,14 @@ extern "C" {
  */
 #define DAC_SAMPLE_WAIT_CFG_REG (DR_REG_LP_DAC_BASE + 0x24)
 /** DAC_WAIT_TARGET_SAMPLE_PAD_0 : R/W; bitpos: [15:0]; default: 630;
- *  sample wait target for DAC PAD 1
+ *  sample wait target for DAC PAD 0
  */
 #define DAC_WAIT_TARGET_SAMPLE_PAD_0    0x0000FFFFU
 #define DAC_WAIT_TARGET_SAMPLE_PAD_0_M  (DAC_WAIT_TARGET_SAMPLE_PAD_0_V << DAC_WAIT_TARGET_SAMPLE_PAD_0_S)
 #define DAC_WAIT_TARGET_SAMPLE_PAD_0_V  0x0000FFFFU
 #define DAC_WAIT_TARGET_SAMPLE_PAD_0_S  0
 /** DAC_WAIT_TARGET_SAMPLE_PAD_1 : R/W; bitpos: [31:16]; default: 630;
- *  sample wait target for DAC PAD 0
+ *  sample wait target for DAC PAD 1
  */
 #define DAC_WAIT_TARGET_SAMPLE_PAD_1    0x0000FFFFU
 #define DAC_WAIT_TARGET_SAMPLE_PAD_1_M  (DAC_WAIT_TARGET_SAMPLE_PAD_1_V << DAC_WAIT_TARGET_SAMPLE_PAD_1_S)

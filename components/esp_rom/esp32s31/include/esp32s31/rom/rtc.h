@@ -11,6 +11,7 @@
 extern "C" {
 #endif
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include "esp_assert.h"
 
@@ -122,7 +123,7 @@ ESP_STATIC_ASSERT((soc_reset_reason_t)HP_CORE_LP_WDT_RESET    == RESET_REASON_CP
 ESP_STATIC_ASSERT((soc_reset_reason_t)BROWN_OUT_RESET         == RESET_REASON_SYS_BROWN_OUT,      "BROWN_OUT_RESET != RESET_REASON_SYS_BROWN_OUT");
 ESP_STATIC_ASSERT((soc_reset_reason_t)CHIP_LP_WDT_RESET       == RESET_REASON_SYS_RWDT,           "CHIP_LP_WDT_RESET != RESET_REASON_SYS_RWDT");
 ESP_STATIC_ASSERT((soc_reset_reason_t)SUPER_WDT_RESET         == RESET_REASON_SYS_SUPER_WDT,      "SUPER_WDT_RESET != RESET_REASON_SYS_SUPER_WDT");
-ESP_STATIC_ASSERT((soc_reset_reason_t)GLITCH_RTC_RESET        == RESET_REASON_CORE_PWR_GLITCH,    "GLITCH_RTC_RESET != RESET_REASON_CORE_PWR_GLITCH");
+ESP_STATIC_ASSERT((soc_reset_reason_t)GLITCH_RTC_RESET        == RESET_REASON_SYS_PWR_GLITCH,    "GLITCH_RTC_RESET != RESET_REASON_SYS_PWR_GLITCH");
 ESP_STATIC_ASSERT((soc_reset_reason_t)EFUSE_CRC_ERR_RESET     == RESET_REASON_CORE_EFUSE_CRC,     "EFUSE_CRC_ERR_RESET != RESET_REASON_CORE_EFUSE_CRC");
 ESP_STATIC_ASSERT((soc_reset_reason_t)CHIP_USB_JTAG_RESET     == RESET_REASON_CORE_USB_JTAG,      "CHIP_USB_JTAG_RESET != RESET_REASON_CORE_USB_JTAG");
 ESP_STATIC_ASSERT((soc_reset_reason_t)CHIP_USB_UART_RESET     == RESET_REASON_CORE_USB_UART,      "CHIP_USB_UART_RESET != RESET_REASON_CORE_USB_UART");
@@ -179,6 +180,37 @@ void software_reset(void);
   * @return None
   */
 void software_reset_cpu(int cpu_no);
+
+typedef void (* esp_rom_wake_func_t)(void);
+
+/**
+  * @brief Read stored RTC wake function address
+  *
+  * Returns pointer to wake address if a value is set in RTC registers, and stored length & CRC all valid.
+  * valid means that both stored stub length and stored wake function address are four-byte aligned non-zero values
+  * and the crc check passes
+  *
+  * @param  None
+  *
+  * @return esp_rom_wake_func_t : Returns pointer to wake address if a value is set in RTC registers
+  */
+esp_rom_wake_func_t esp_rom_get_rtc_wake_addr(void);
+
+/**
+  * @brief Store new RTC wake function address
+  *
+  * Set a new RTC wake address function. If a non-NULL function pointer is set then the function
+  * memory is calculated and stored also.
+  *
+  * @param entry_addr Address of function. should be 4-bytes aligned otherwise it will not start from the stub after wake from deepsleep，
+  *                   if NULL length will be ignored and all registers are cleared to 0.
+  *
+  * @param length length of function in RTC fast memory. should be less than RTC Fast memory size and aligned to 4-bytes.
+  *               otherwise all registers are cleared to 0.
+  *
+  * @return None
+  */
+void esp_rom_set_rtc_wake_addr(esp_rom_wake_func_t entry_addr, size_t length);
 
 /**
   * @}
