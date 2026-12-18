@@ -256,6 +256,7 @@ if(CONFIG_SOC_SERIES_ESP32)
       ../../components/esp_psram/${CONFIG_SOC_SERIES}/esp_psram_impl_quad.c
       ../../components/esp_hw_support/port/${CONFIG_SOC_SERIES}/cache_sram_mmu.c
       ../../components/esp_psram/${CONFIG_SOC_SERIES}/esp_psram_extram_cache.c
+      ../../components/esp_hw_support/spi_share_hw_ctrl.c
       )
   endif()
 
