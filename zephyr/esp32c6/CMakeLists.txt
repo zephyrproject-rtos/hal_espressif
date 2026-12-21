@@ -372,6 +372,7 @@ if(CONFIG_SOC_SERIES_ESP32C6)
     ../../components/esp_hw_support/esp_clk.c
     ../../components/esp_hw_support/esp_memory_utils.c
     ../../components/esp_hw_support/hw_random.c
+    ../../components/esp_hw_support/io_mux.c
     ../../components/esp_hw_support/mac_addr.c
     ../../components/esp_hw_support/modem/modem_clock.c
     ../../components/esp_hw_support/modem/port/${CONFIG_SOC_SERIES}/modem_clock_impl.c
