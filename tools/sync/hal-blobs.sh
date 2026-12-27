@@ -68,6 +68,22 @@ get_submodule_sha() {
     echo "${line}" | awk '{print $1}' | sed 's/^[-+]//'
 }
 
+get_esp_idf_cpe() {
+    local hdr="${ESPIDF_DIR}/components/esp_common/include/esp_idf_version.h"
+    [ -f "${hdr}" ] || die "ESP-IDF version header not found: ${hdr}"
+    local maj min pat
+    maj=$(awk '/^#define[[:space:]]+ESP_IDF_VERSION_MAJOR[[:space:]]+/ {sub(/\r$/, "", $3); print $3; exit}' "${hdr}")
+    min=$(awk '/^#define[[:space:]]+ESP_IDF_VERSION_MINOR[[:space:]]+/ {sub(/\r$/, "", $3); print $3; exit}' "${hdr}")
+    pat=$(awk '/^#define[[:space:]]+ESP_IDF_VERSION_PATCH[[:space:]]+/ {sub(/\r$/, "", $3); print $3; exit}' "${hdr}")
+    [[ "${maj}" =~ ^[0-9]+$ && "${min}" =~ ^[0-9]+$ && "${pat}" =~ ^[0-9]+$ ]] \
+        || die "Failed to parse numeric ESP_IDF_VERSION_* from ${hdr}"
+    if [ "${pat}" -eq 0 ]; then
+        echo "cpe:2.3:a:espressif:esp-idf:${maj}.${min}:dev:*:*:*:*:*:*"
+    else
+        echo "cpe:2.3:a:espressif:esp-idf:${maj}.${min}.${pat}:*:*:*:*:*:*:*"
+    fi
+}
+
 download_sha256() {
     local url="$1"
     local tmpfile
@@ -100,6 +116,10 @@ main() {
         esac
     done
 
+    if ! [[ "${ESP_IDF_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+        die "Invalid or missing esp_idf_sha in hal-config.yml: '${ESP_IDF_SHA}'"
+    fi
+
     # Blob revisions come from the ESP-IDF submodule SHAs, so the clone
     # must exist and match esp_idf_sha (the revision components/ were
     # synced from). Offer to fetch it; this never syncs components/.
@@ -117,6 +137,10 @@ main() {
             *) die "ESP-IDF clone not ready. Run: ${SCRIPT_DIR}/hal-sync.sh --fetch-only" ;;
         esac
     fi
+
+    local esp_idf_cpe esp_idf_purl
+    esp_idf_cpe=$(get_esp_idf_cpe)
+    esp_idf_purl="pkg:github/espressif/esp-idf@${ESP_IDF_SHA}"
 
     echo "============================================================"
     echo "Blob Update Tool"
@@ -209,12 +233,18 @@ build:
   kconfig: zephyr/Kconfig
   settings:
     dts_root: .
+security:
+  external-references:
+    - ${esp_idf_cpe}
+    - ${esp_idf_purl}
 blobs:${module_blobs}
 "
 
     if [ "${dry_run}" = true ]; then
         echo ""
         echo "[dry-run] Would write module.yml with ${blob_count} blobs"
+        echo "[dry-run]   CPE:  ${esp_idf_cpe}"
+        echo "[dry-run]   PURL: ${esp_idf_purl}"
     else
         echo "${module_yaml}" > "${MODULE_FILE}"
         echo ""
