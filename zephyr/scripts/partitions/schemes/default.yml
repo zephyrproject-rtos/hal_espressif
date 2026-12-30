@@ -1,0 +1,65 @@
+# Copyright (c) 2026 Espressif Systems (Shanghai) Co., Ltd.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Default (single core) partition scheme.
+#
+# Sizes are in kB. Entries with "size" are fixed, entries with "weight" share
+# the remaining flash space in blocks of their alignment. The first entry
+# starts at the boot offset and its size is reduced by that offset. Space that
+# cannot be shared by weight in whole blocks stays unallocated before the last
+# partition. slot0*/slot1* pairs must end up the same size.
+
+name: default
+
+flash_sizes_mb:
+  - 2
+  - 4
+  - 8
+  - 16
+  - 32
+  - 64
+  - 128
+
+default_flash_mb: 4
+
+# Flash erase alignment (kB) of every partition start and size. A partition
+# with its own "align" (the cache-mapped images: 64 kB MMU page) uses that
+# instead.
+align: 4
+
+partitions:
+  - name: boot
+    label: mcuboot
+    size: 120
+
+  - name: sys
+    label: sys
+    size: 8
+
+  - name: slot0
+    label: image-0
+    weight: 1
+    align: 64
+
+  - name: slot1
+    label: image-1
+    weight: 1
+    align: 64
+
+  - name: slot0-lpcore
+    label: image-0-lpcore
+    size: 32
+
+  - name: slot1-lpcore
+    label: image-1-lpcore
+    size: 32
+
+  - name: storage
+    label: storage
+    size: 256
+    align: 64
+
+  - name: coredump
+    label: coredump
+    size: 64
+    align: 64
