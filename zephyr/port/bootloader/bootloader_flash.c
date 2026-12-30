@@ -714,6 +714,11 @@ static IRAM_ATTR bool is_xmc_chip_strict(uint32_t rdid)
         if (cpid >= 0x15 && cpid <= 0x16) {
             matched =  true;
         }
+    } else if (mfid == 0x70) {
+        /* XM25QHxxC parts may report 0x70 as the memory type */
+        if (cpid >= 0x13 && cpid <= 0x20) {
+            matched = true;
+        }
     }
     return matched;
 }
