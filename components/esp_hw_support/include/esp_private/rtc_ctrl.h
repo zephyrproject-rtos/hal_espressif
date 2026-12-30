@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include "esp_err.h"
-#include "esp_intr_alloc.h"
+#include <zephyr/drivers/interrupt_controller/intc_esp32.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,7 +34,6 @@ extern "C" {
  * @return
  *      - ESP_OK on success
  *      - ESP_ERR_NO_MEM not enough memory to allocate handler structure
- *      - other errors returned by esp_intr_alloc
  */
 esp_err_t rtc_isr_register(intr_handler_t handler, void* handler_arg,
                             uint32_t rtc_intr_mask, uint32_t flags);
