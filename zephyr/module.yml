@@ -8,6 +8,10 @@ build:
   kconfig: zephyr/Kconfig
   settings:
     dts_root: .
+security:
+  external-references:
+    - cpe:2.3:a:espressif:esp-idf:6.2:dev:*:*:*:*:*:*
+    - pkg:github/espressif/esp-idf@a532acdb77b8f2d299e1309e07e486d8b2f265e8
 blobs:
   - path: lib/esp32c5/libble_app.a
     sha256: 9989524682991637d7817b7993dfd909c6e7d740845e1e355268a808319e53bc
